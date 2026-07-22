@@ -1,0 +1,112 @@
+{
+  "auth": {
+    "email": "Email",
+    "password": "Password",
+    "confirmPassword": "Confirm Password",
+    "age": "Age (optional)",
+    "city": "City (optional)",
+    "state": "State (optional)",
+    "country": "Country (optional)",
+    "ageInvalid": "Enter a valid age (1–150)",
+    "welcomeBack": "Welcome back",
+    "createAccount": "Create Account",
+    "registerSubtitle": "Join Vendora today",
+    "loginButton": "Sign In",
+    "registerButton": "Sign Up",
+    "forgotPassword": "Forgot Password?",
+    "noAccount": "Don't have an account?",
+    "hasAccount": "Already have an account?",
+    "emailRequired": "Email is required",
+    "emailInvalid": "Enter a valid email",
+    "passwordRequired": "Password is required",
+    "passwordTooShort": "Password must be at least 6 characters",
+    "passwordMismatch": "Passwords do not match",
+    "required": "This field is required",
+    "registerSuccess": "Account created! Please check your email to verify.",
+    "totp": {
+      "subtitle": "Enter the 6-digit code from your authenticator app",
+      "verify": "Verify",
+      "back": "Back to Login",
+      "invalidCode": "Please enter a valid 6-digit code"
+    },
+    "backToLogin": "Back to Login",
+    "loginRequired": "Login Required",
+    "loginRequiredSubtitle": "Sign in or create an account to continue.",
+    "forgotPasswordScreen": {
+      "title": "Forgot Password",
+      "subtitle": "Enter your email and we'll send you a reset link",
+      "send": "Send Reset Link",
+      "sent": "Check your email! We've sent a password reset link.",
+      "error": "Failed to send reset email. Please try again."
+    }
+  },
+  "products": {
+    "title": "Products",
+    "search": "Search products...",
+    "noProducts": "No products found",
+    "addToCart": "Add to Cart",
+    "outOfStock": "Out of Stock",
+    "inStock": "{} in stock",
+    "description": "Description",
+    "rating": "Rating"
+  },
+  "cart": {
+    "title": "My Cart",
+    "empty": "Your cart is empty",
+    "shopNow": "Shop Now",
+    "added": "Added to cart",
+    "view": "View Cart",
+    "total": "Total",
+    "subtotal": "Subtotal",
+    "discount": "Discount",
+    "checkout": "Proceed to Checkout"
+  },
+  "checkout": {
+    "title": "Checkout",
+    "orderSummary": "Order Summary",
+    "deliveryAddress": "Delivery Address",
+    "addressHint": "Enter your full delivery address",
+    "note": "Order Note",
+    "noteHint": "Special instructions (optional)",
+    "payNow": "Pay Now",
+    "success": "Order placed successfully!"
+  },
+  "orders": {
+    "title": "My Orders",
+    "noOrders": "No orders yet",
+    "detail": "Order Detail",
+    "orderId": "Order ID",
+    "date": "Date",
+    "statusLabel": "Status",
+    "total": "Total",
+    "items": "Items",
+    "subOrders": "Sub-Orders",
+    "status": {
+      "PENDING": "Pending",
+      "PAID": "Paid",
+      "PARTIALLY_SHIPPED": "Part. Shipped",
+      "SHIPPED": "Shipped",
+      "PARTIALLY_DELIVERED": "Part. Delivered",
+      "DELIVERED": "Delivered",
+      "PARTIALLY_REFUNDED": "Part. Refunded",
+      "REFUNDED": "Refunded",
+      "CANCELLED": "Cancelled"
+    }
+  },
+  "profile": {
+    "title": "Profile",
+    "myOrders": "My Orders",
+    "myCart": "My Cart",
+    "logout": "Sign Out",
+    "logoutConfirm": "Are you sure you want to sign out?"
+  },
+  "common": {
+    "loading": "Loading...",
+    "error": "An error occurred",
+    "retry": "Retry",
+    "save": "Save",
+    "cancel": "Cancel",
+    "back": "Back",
+    "confirm": "Confirm"
+  }
+}

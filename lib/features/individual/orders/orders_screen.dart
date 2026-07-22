@@ -1,0 +1,280 @@
+import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import '../../../core/models/order.dart';
+import '../../../core/services/order_service.dart';
+import '../../../core/theme/app_colors.dart';
+
+class OrdersScreen extends ConsumerStatefulWidget {
+  const OrdersScreen({super.key});
+
+  @override
+  ConsumerState<OrdersScreen> createState() => _OrdersScreenState();
+}
+
+class _OrdersScreenState extends ConsumerState<OrdersScreen> {
+  List<Order> _orders  = [];
+  bool _isLoading      = true;
+  String? _error;
+  int  _page           = 0;
+  bool _hasMore        = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadOrders();
+  }
+
+  Future<void> _loadOrders({bool refresh = false}) async {
+    if (!refresh && (!_hasMore || _isLoading)) return;
+    setState(() { _isLoading = true; _error = null; });
+
+    try {
+      final page   = refresh ? 0 : _page;
+      final result = await ref.read(orderServiceProvider).getOrders(page: page);
+      setState(() {
+        if (refresh) { _orders = result.content; _page = 0; }
+        else         { _orders.addAll(result.content); }
+        _page = page + 1;
+        _hasMore = _page < result.totalPages;
+      });
+    } catch (e) {
+      setState(() => _error = e.toString());
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text('orders.title'.tr())),
+      body: RefreshIndicator(
+        color: AppColors.primary,
+        onRefresh: () => _loadOrders(refresh: true),
+        child: _isLoading && _orders.isEmpty
+            ? const Center(child: CircularProgressIndicator())
+            : _error != null && _orders.isEmpty
+                ? _buildError()
+                : _orders.isEmpty
+                    ? _buildEmpty()
+                    : ListView.separated(
+                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                        itemCount: _orders.length + (_hasMore ? 1 : 0),
+                        separatorBuilder: (_, __) =>
+                            const SizedBox(height: 10),
+                        itemBuilder: (context, i) {
+                          if (i == _orders.length) {
+                            _loadOrders();
+                            return const Padding(
+                              padding: EdgeInsets.all(16),
+                              child: Center(
+                                  child: CircularProgressIndicator(
+                                      strokeWidth: 2)),
+                            );
+                          }
+                          return _OrderCard(order: _orders[i]);
+                        },
+                      ),
+      ),
+    );
+  }
+
+  Widget _buildError() {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.wifi_off_rounded,
+              size: 48, color: AppColors.textMuted),
+          const SizedBox(height: 12),
+          Text(_error!,
+              style:
+                  const TextStyle(color: AppColors.textSecondary, fontSize: 13),
+              textAlign: TextAlign.center),
+          const SizedBox(height: 20),
+          ElevatedButton.icon(
+            onPressed: () => _loadOrders(refresh: true),
+            icon: const Icon(Icons.refresh_rounded, size: 18),
+            label: Text('common.retry'.tr()),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildEmpty() {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 88,
+            height: 88,
+            decoration: BoxDecoration(
+              color: AppColors.primaryLight,
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(Icons.receipt_long_rounded,
+                size: 40, color: AppColors.primary),
+          ),
+          const SizedBox(height: 20),
+          const Text('Henüz Sipariş Yok',
+              style:
+                  TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 8),
+          Text('orders.noOrders'.tr(),
+              style: const TextStyle(
+                  color: AppColors.textSecondary, fontSize: 14)),
+        ],
+      ),
+    );
+  }
+}
+
+class _OrderCard extends StatelessWidget {
+  final Order order;
+  const _OrderCard({required this.order});
+
+  @override
+  Widget build(BuildContext context) {
+    final status = _statusInfo(order.status);
+
+    return GestureDetector(
+      onTap: () => context.push('/individual/orders/${order.id}'),
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Theme.of(context).cardColor,
+          borderRadius: BorderRadius.circular(14),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.05),
+              blurRadius: 8,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: Column(
+          children: [
+            Row(
+              children: [
+                // Icon
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: AppColors.primaryLight,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: const Icon(Icons.receipt_long_rounded,
+                      color: AppColors.primary, size: 22),
+                ),
+                const SizedBox(width: 12),
+                // Order id + date
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Sipariş #${order.id}',
+                        style: const TextStyle(
+                            fontWeight: FontWeight.w700, fontSize: 15),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        _formatDate(order.createdAt),
+                        style: const TextStyle(
+                            color: AppColors.textSecondary, fontSize: 12),
+                      ),
+                    ],
+                  ),
+                ),
+                // Status badge
+                _StatusBadge(
+                    color: status.$1, label: status.$2.tr()),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Divider(color: Theme.of(context).dividerColor, height: 1),
+            const SizedBox(height: 12),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Row(
+                  children: [
+                    const Icon(Icons.inventory_2_outlined,
+                        size: 14, color: AppColors.textMuted),
+                    const SizedBox(width: 4),
+                    Text(
+                      '${order.items.length} ürün',
+                      style: const TextStyle(
+                          color: AppColors.textSecondary, fontSize: 13),
+                    ),
+                  ],
+                ),
+                Text(
+                  '₺${order.grandTotal.toStringAsFixed(2)}',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 16,
+                    color: AppColors.primary,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  (Color, String) _statusInfo(OrderStatus s) => switch (s) {
+        OrderStatus.PENDING             => (AppColors.warning,              'orders.status.PENDING'),
+        OrderStatus.PAID                => (AppColors.primary,              'orders.status.PAID'),
+        OrderStatus.PARTIALLY_SHIPPED   => (const Color(0xFF3B82F6),        'orders.status.SHIPPED'),
+        OrderStatus.SHIPPED             => (const Color(0xFF3B82F6),        'orders.status.SHIPPED'),
+        OrderStatus.PARTIALLY_DELIVERED => (AppColors.success,              'orders.status.DELIVERED'),
+        OrderStatus.DELIVERED           => (AppColors.success,              'orders.status.DELIVERED'),
+        OrderStatus.CANCELLED           => (AppColors.error,                'orders.status.CANCELLED'),
+        OrderStatus.PARTIALLY_REFUNDED  => (AppColors.corpAccent,           'orders.status.REFUNDED'),
+        OrderStatus.REFUNDED            => (AppColors.corpAccent,           'orders.status.REFUNDED'),
+      };
+
+  String _formatDate(String raw) {
+    try {
+      final dt = DateTime.parse(raw);
+      return '${dt.day} ${_month(dt.month)} ${dt.year}';
+    } catch (_) {
+      return raw;
+    }
+  }
+
+  String _month(int m) => const [
+        '', 'Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz',
+        'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'
+      ][m];
+}
+
+class _StatusBadge extends StatelessWidget {
+  final Color color;
+  final String label;
+  const _StatusBadge({required this.color, required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.1),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+            color: color, fontSize: 11, fontWeight: FontWeight.w700),
+      ),
+    );
+  }
+}

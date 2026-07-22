@@ -1,0 +1,112 @@
+{
+  "auth": {
+    "email": "E-posta",
+    "password": "Şifre",
+    "confirmPassword": "Şifreyi Onayla",
+    "age": "Yaş (isteğe bağlı)",
+    "city": "Şehir (isteğe bağlı)",
+    "state": "Eyalet (isteğe bağlı)",
+    "country": "Ülke (isteğe bağlı)",
+    "ageInvalid": "Geçerli bir yaş girin (1–150)",
+    "welcomeBack": "Tekrar hoş geldiniz",
+    "createAccount": "Hesap Oluştur",
+    "registerSubtitle": "Vendora'ya bugün katıl",
+    "loginButton": "Giriş Yap",
+    "registerButton": "Kayıt Ol",
+    "forgotPassword": "Şifremi Unuttum?",
+    "noAccount": "Hesabın yok mu?",
+    "hasAccount": "Zaten hesabın var mı?",
+    "emailRequired": "E-posta zorunludur",
+    "emailInvalid": "Geçerli bir e-posta girin",
+    "passwordRequired": "Şifre zorunludur",
+    "passwordTooShort": "Şifre en az 6 karakter olmalıdır",
+    "passwordMismatch": "Şifreler eşleşmiyor",
+    "required": "Bu alan zorunludur",
+    "registerSuccess": "Hesabınız oluşturuldu! Doğrulama için e-postanızı kontrol edin.",
+    "totp": {
+      "subtitle": "Kimlik doğrulama uygulamanızdaki 6 haneli kodu girin",
+      "verify": "Doğrula",
+      "back": "Girişe Dön",
+      "invalidCode": "Lütfen geçerli 6 haneli bir kod girin"
+    },
+    "backToLogin": "Girişe Dön",
+    "loginRequired": "Giriş Gerekli",
+    "loginRequiredSubtitle": "Devam etmek için giriş yapın veya hesap oluşturun.",
+    "forgotPasswordScreen": {
+      "title": "Şifremi Unuttum",
+      "subtitle": "E-postanızı girin, sıfırlama bağlantısı gönderelim",
+      "send": "Sıfırlama Bağlantısı Gönder",
+      "sent": "E-postanızı kontrol edin! Şifre sıfırlama bağlantısı gönderdik.",
+      "error": "E-posta gönderilemedi. Lütfen tekrar deneyin."
+    }
+  },
+  "products": {
+    "title": "Ürünler",
+    "search": "Ürün ara...",
+    "noProducts": "Ürün bulunamadı",
+    "addToCart": "Sepete Ekle",
+    "outOfStock": "Stokta Yok",
+    "inStock": "Stokta {} adet",
+    "description": "Açıklama",
+    "rating": "Değerlendirme"
+  },
+  "cart": {
+    "title": "Sepetim",
+    "empty": "Sepetiniz boş",
+    "shopNow": "Alışverişe Başla",
+    "added": "Sepete eklendi",
+    "view": "Sepeti Görüntüle",
+    "total": "Toplam",
+    "subtotal": "Ara Toplam",
+    "discount": "İndirim",
+    "checkout": "Ödemeye Geç"
+  },
+  "checkout": {
+    "title": "Ödeme",
+    "orderSummary": "Sipariş Özeti",
+    "deliveryAddress": "Teslimat Adresi",
+    "addressHint": "Tam teslimat adresinizi girin",
+    "note": "Sipariş Notu",
+    "noteHint": "Özel talimatlar (isteğe bağlı)",
+    "payNow": "Şimdi Öde",
+    "success": "Siparişiniz başarıyla verildi!"
+  },
+  "orders": {
+    "title": "Siparişlerim",
+    "noOrders": "Henüz siparişiniz yok",
+    "detail": "Sipariş Detayı",
+    "orderId": "Sipariş No",
+    "date": "Tarih",
+    "statusLabel": "Durum",
+    "total": "Toplam",
+    "items": "Ürünler",
+    "subOrders": "Alt Siparişler",
+    "status": {
+      "PENDING": "Beklemede",
+      "PAID": "Ödendi",
+      "PARTIALLY_SHIPPED": "Kısm. Kargolandı",
+      "SHIPPED": "Kargolandı",
+      "PARTIALLY_DELIVERED": "Kısm. Teslim Edildi",
+      "DELIVERED": "Teslim Edildi",
+      "PARTIALLY_REFUNDED": "Kısm. İade Edildi",
+      "REFUNDED": "İade Edildi",
+      "CANCELLED": "İptal Edildi"
+    }
+  },
+  "profile": {
+    "title": "Profil",
+    "myOrders": "Siparişlerim",
+    "myCart": "Sepetim",
+    "logout": "Çıkış Yap",
+    "logoutConfirm": "Çıkış yapmak istediğinizden emin misiniz?"
+  },
+  "common": {
+    "loading": "Yükleniyor...",
+    "error": "Bir hata oluştu",
+    "retry": "Tekrar Dene",
+    "save": "Kaydet",
+    "cancel": "İptal",
+    "back": "Geri",
+    "confirm": "Onayla"
+  }
+}
