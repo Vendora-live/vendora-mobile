@@ -3,76 +3,38 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/models/order.dart';
-import '../../../core/services/order_service.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../shared/widgets/error_retry_view.dart';
+import 'order_detail_controller.dart';
 
-class OrderDetailScreen extends ConsumerStatefulWidget {
+class OrderDetailScreen extends ConsumerWidget {
   final int orderId;
   const OrderDetailScreen({super.key, required this.orderId});
 
   @override
-  ConsumerState<OrderDetailScreen> createState() => _OrderDetailScreenState();
-}
-
-class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
-  Order?  _order;
-  bool    _isLoading = true;
-  String? _error;
-
-  @override
-  void initState() {
-    super.initState();
-    _loadOrder();
-  }
-
-  Future<void> _loadOrder() async {
-    try {
-      final order =
-          await ref.read(orderServiceProvider).getOrder(widget.orderId);
-      setState(() { _order = order; _isLoading = false; });
-    } catch (e) {
-      setState(() { _error = e.toString(); _isLoading = false; });
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final order = ref.watch(orderDetailProvider(orderId));
     return Scaffold(
       appBar: AppBar(
         title: Text('orders.detail'.tr()),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_new_rounded),
+          tooltip: 'common.back'.tr(),
           onPressed: () => context.pop(),
         ),
       ),
-      body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : _error != null
-              ? Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(Icons.error_outline_rounded,
-                          size: 48, color: AppColors.textMuted),
-                      const SizedBox(height: 12),
-                      Text(_error!,
-                          style: const TextStyle(
-                              color: AppColors.textSecondary, fontSize: 13)),
-                      const SizedBox(height: 20),
-                      ElevatedButton.icon(
-                        onPressed: _loadOrder,
-                        icon: const Icon(Icons.refresh_rounded, size: 18),
-                        label: Text('common.retry'.tr()),
-                      ),
-                    ],
-                  ),
-                )
-              : _buildContent(),
+      body: order.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (e, _) => ErrorRetryView(
+          error: e,
+          onRetry: () => ref.invalidate(orderDetailProvider(orderId)),
+        ),
+        data: _buildContent,
+      ),
     );
   }
 
-  Widget _buildContent() {
-    final order = _order!;
+  Widget _buildContent(Order order) {
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
       child: Column(
@@ -102,9 +64,10 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
                 label: 'orders.total'.tr(),
                 value: '₺${order.grandTotal.toStringAsFixed(2)}',
                 valueStyle: const TextStyle(
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.primary,
-                    fontSize: 17),
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.primary,
+                  fontSize: 17,
+                ),
               ),
             ],
           ),
@@ -119,34 +82,44 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
             const SizedBox(height: 10),
             _SectionCard(
               children: order.items
-                  .map((item) => Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 8),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(item.productName,
-                                      style: const TextStyle(
-                                          fontWeight: FontWeight.w500,
-                                          fontSize: 14)),
-                                  const SizedBox(height: 2),
-                                  Text('× ${item.quantity}',
-                                      style: const TextStyle(
-                                          color: AppColors.textSecondary,
-                                          fontSize: 12)),
-                                ],
-                              ),
+                  .map(
+                    (item) => Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  item.productName,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w500,
+                                    fontSize: 14,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  '× ${item.quantity}',
+                                  style: const TextStyle(
+                                    color: AppColors.textSecondary,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ],
                             ),
-                            Text(
-                              '₺${item.subtotal.toStringAsFixed(2)}',
-                              style: const TextStyle(
-                                  fontWeight: FontWeight.w600, fontSize: 14),
+                          ),
+                          Text(
+                            '₺${item.subtotal.toStringAsFixed(2)}',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w600,
+                              fontSize: 14,
                             ),
-                          ],
-                        ),
-                      ))
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
                   .toList(),
             ),
             const SizedBox(height: 20),
@@ -159,8 +132,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
               label: 'orders.subOrders'.tr(),
             ),
             const SizedBox(height: 10),
-            ...order.subOrders
-                .map((sub) => _SubOrderCard(order: sub)),
+            ...order.subOrders.map((sub) => _SubOrderCard(order: sub)),
           ],
         ],
       ),
@@ -168,13 +140,13 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
   }
 
   Color _statusColor(OrderStatus s) => switch (s) {
-        OrderStatus.PENDING    => AppColors.warning,
-        OrderStatus.PAID       => AppColors.primary,
-        OrderStatus.DELIVERED ||
-        OrderStatus.PARTIALLY_DELIVERED => AppColors.success,
-        OrderStatus.CANCELLED  => AppColors.error,
-        _                      => AppColors.textSecondary,
-      };
+    OrderStatus.PENDING => AppColors.warning,
+    OrderStatus.PAID => AppColors.primary,
+    OrderStatus.DELIVERED ||
+    OrderStatus.PARTIALLY_DELIVERED => AppColors.success,
+    OrderStatus.CANCELLED => AppColors.error,
+    _ => AppColors.textSecondary,
+  };
 
   String _formatDate(String raw) {
     try {
@@ -211,12 +183,19 @@ class _SubOrderCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Text('#${order.id}',
-                  style: const TextStyle(
-                      fontWeight: FontWeight.w700, fontSize: 14)),
+              Text(
+                '#${order.id}',
+                style: const TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 14,
+                ),
+              ),
               const Spacer(),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
                 decoration: BoxDecoration(
                   color: AppColors.primaryLight,
                   borderRadius: BorderRadius.circular(20),
@@ -224,9 +203,10 @@ class _SubOrderCard extends StatelessWidget {
                 child: Text(
                   'orders.status.${order.status.name}'.tr(),
                   style: const TextStyle(
-                      color: AppColors.primary,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700),
+                    color: AppColors.primary,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
             ],
@@ -235,21 +215,31 @@ class _SubOrderCard extends StatelessWidget {
             const SizedBox(height: 10),
             Divider(color: Theme.of(context).dividerColor, height: 1),
             const SizedBox(height: 10),
-            ...order.items.map((item) => Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 3),
-                  child: Row(
-                    children: [
-                      Expanded(
-                          child: Text('${item.productName} × ${item.quantity}',
-                              style: const TextStyle(
-                                  fontSize: 13,
-                                  color: AppColors.textSecondary))),
-                      Text('₺${item.subtotal.toStringAsFixed(2)}',
-                          style: const TextStyle(
-                              fontSize: 13, fontWeight: FontWeight.w600)),
-                    ],
-                  ),
-                )),
+            ...order.items.map(
+              (item) => Padding(
+                padding: const EdgeInsets.symmetric(vertical: 3),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        '${item.productName} × ${item.quantity}',
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      '₺${item.subtotal.toStringAsFixed(2)}',
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ],
         ],
       ),
@@ -268,9 +258,10 @@ class _SectionHeader extends StatelessWidget {
       children: [
         Icon(icon, size: 16, color: AppColors.textSecondary),
         const SizedBox(width: 6),
-        Text(label,
-            style: const TextStyle(
-                fontSize: 15, fontWeight: FontWeight.w700)),
+        Text(
+          label,
+          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+        ),
       ],
     );
   }
@@ -313,9 +304,9 @@ class _SectionCard extends StatelessWidget {
 
 class _InfoRow extends StatelessWidget {
   final IconData icon;
-  final String   label;
-  final String   value;
-  final Color?   valueColor;
+  final String label;
+  final String value;
+  final Color? valueColor;
   final TextStyle? valueStyle;
 
   const _InfoRow({
@@ -333,13 +324,18 @@ class _InfoRow extends StatelessWidget {
         Icon(icon, size: 16, color: AppColors.textMuted),
         const SizedBox(width: 8),
         Expanded(
-          child: Text(label,
-              style: const TextStyle(
-                  color: AppColors.textSecondary, fontSize: 13)),
+          child: Text(
+            label,
+            style: const TextStyle(
+              color: AppColors.textSecondary,
+              fontSize: 13,
+            ),
+          ),
         ),
         Text(
           value,
-          style: valueStyle ??
+          style:
+              valueStyle ??
               TextStyle(
                 fontWeight: FontWeight.w600,
                 fontSize: 13,

@@ -3,12 +3,14 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/api/app_exception.dart';
 import '../../../core/models/product.dart';
-import '../../../core/services/product_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../shared/providers/auth_provider.dart';
 import '../../shared/providers/cart_provider.dart';
+import '../../shared/widgets/error_retry_view.dart';
 import '../../shared/widgets/login_prompt.dart';
+import 'products_controller.dart';
 
 class ProductDetailScreen extends ConsumerStatefulWidget {
   final int productId;
@@ -20,39 +22,18 @@ class ProductDetailScreen extends ConsumerStatefulWidget {
 }
 
 class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
-  Product? _product;
-  bool    _isLoading   = true;
-  String? _error;
   int     _quantity    = 1;
   int     _imageIndex  = 0;
   bool    _addingToCart = false;
 
-  @override
-  void initState() {
-    super.initState();
-    _loadProduct();
-  }
-
-  Future<void> _loadProduct() async {
-    try {
-      final product = await ref
-          .read(productServiceProvider)
-          .getProduct(widget.productId);
-      setState(() { _product = product; _isLoading = false; });
-    } catch (e) {
-      setState(() { _error = e.toString(); _isLoading = false; });
-    }
-  }
-
-  Future<void> _addToCart() async {
-    if (_product == null) return;
+  Future<void> _addToCart(Product product) async {
     if (ref.read(authProvider) == null) {
       showLoginRequired(context);
       return;
     }
     setState(() => _addingToCart = true);
     try {
-      await ref.read(cartProvider.notifier).addItem(_product!.id, _quantity);
+      await ref.read(cartProvider.notifier).addItem(product.id, _quantity);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text('cart.added'.tr()),
@@ -64,8 +45,11 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(e.toString())));
+        final ex = AppException.from(e);
+        final msg = ex is ValidationException && ex.message != null
+            ? ex.message!
+            : ex.messageKey.tr();
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
       }
     } finally {
       if (mounted) setState(() => _addingToCart = false);
@@ -74,48 +58,39 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    if (_isLoading) {
-      return const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
-      );
-    }
+    final async = ref.watch(productDetailProvider(widget.productId));
 
-    if (_error != null) {
-      return Scaffold(
+    return async.when(
+      loading: () => Scaffold(
         appBar: AppBar(
           leading: IconButton(
             icon: const Icon(Icons.arrow_back_ios_new_rounded),
             onPressed: () => context.pop(),
           ),
         ),
-        body: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.error_outline_rounded,
-                  size: 48, color: AppColors.error),
-              const SizedBox(height: 12),
-              Text(_error!,
-                  style: const TextStyle(color: AppColors.textSecondary)),
-              const SizedBox(height: 20),
-              ElevatedButton(
-                onPressed: _loadProduct,
-                child: Text('common.retry'.tr()),
-              ),
-            ],
+        body: const Center(child: CircularProgressIndicator()),
+      ),
+      error: (e, _) => Scaffold(
+        appBar: AppBar(
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back_ios_new_rounded),
+            onPressed: () => context.pop(),
           ),
         ),
-      );
-    }
-
-    return Scaffold(
-      body: _buildBody(),
-      bottomNavigationBar: _buildBottomBar(),
+        body: ErrorRetryView(
+          error: e,
+          onRetry: () =>
+              ref.invalidate(productDetailProvider(widget.productId)),
+        ),
+      ),
+      data: (product) => Scaffold(
+        body: _buildBody(product),
+        bottomNavigationBar: _buildBottomBar(product),
+      ),
     );
   }
 
-  Widget _buildBody() {
-    final p      = _product!;
+  Widget _buildBody(Product p) {
     final top    = MediaQuery.of(context).padding.top;
     final scheme = Theme.of(context).colorScheme;
 
@@ -379,10 +354,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
     );
   }
 
-  Widget _buildBottomBar() {
-    final p = _product;
-    if (p == null) return const SizedBox.shrink();
-
+  Widget _buildBottomBar(Product p) {
     return Container(
       padding: EdgeInsets.fromLTRB(
           20, 12, 20, MediaQuery.of(context).padding.bottom + 12),
@@ -435,7 +407,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
           Expanded(
             child: ElevatedButton(
               onPressed: p.stockQuantity > 0 && !_addingToCart
-                  ? _addToCart
+                  ? () => _addToCart(p)
                   : null,
               style: ElevatedButton.styleFrom(
                 minimumSize: const Size(double.infinity, 50),

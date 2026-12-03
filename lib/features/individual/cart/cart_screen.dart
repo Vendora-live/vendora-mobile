@@ -6,24 +6,16 @@ import 'package:go_router/go_router.dart';
 import '../../../core/models/cart.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../shared/providers/cart_provider.dart';
+import '../../shared/widgets/error_retry_view.dart';
+import '../../../core/api/app_exception.dart';
 
-class CartScreen extends ConsumerStatefulWidget {
+class CartScreen extends ConsumerWidget {
   const CartScreen({super.key});
 
   @override
-  ConsumerState<CartScreen> createState() => _CartScreenState();
-}
-
-class _CartScreenState extends ConsumerState<CartScreen> {
-  @override
-  void initState() {
-    super.initState();
-    ref.read(cartProvider.notifier).load();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final cart = ref.watch(cartProvider);
+  Widget build(BuildContext context, WidgetRef ref) {
+    final async = ref.watch(cartProvider);
+    final cart = async.valueOrNull;
 
     return Scaffold(
       appBar: AppBar(
@@ -31,51 +23,67 @@ class _CartScreenState extends ConsumerState<CartScreen> {
         actions: [
           if (cart != null && cart.items.isNotEmpty)
             TextButton(
-              onPressed: () async {
-                final ok = await showDialog<bool>(
-                  context: context,
-                  builder: (ctx) => AlertDialog(
-                    title: const Text('Sepeti Temizle'),
-                    content: const Text('Sepetteki tüm ürünler kaldırılsın mı?'),
-                    actions: [
-                      TextButton(
-                        onPressed: () => Navigator.pop(ctx, false),
-                        child: Text('common.cancel'.tr()),
-                      ),
-                      TextButton(
-                        onPressed: () => Navigator.pop(ctx, true),
-                        child: const Text('Temizle',
-                            style: TextStyle(color: AppColors.error)),
-                      ),
-                    ],
-                  ),
-                );
-                if (ok == true) {
-                  await ref.read(cartProvider.notifier).clear();
-                }
-              },
-              child: const Text('Temizle',
-                  style: TextStyle(color: AppColors.error, fontSize: 13)),
+              onPressed: () => _confirmClear(context, ref),
+              child: Text('cart.clear'.tr(),
+                  style:
+                      const TextStyle(color: AppColors.error, fontSize: 13)),
             ),
         ],
       ),
-      body: cart == null || cart.items.isEmpty
-          ? _buildEmptyCart(context)
-          : Column(
-              children: [
-                Expanded(
-                  child: ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-                    itemCount: cart.items.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 10),
-                    itemBuilder: (_, i) =>
-                        _CartItemCard(item: cart.items[i]),
+      body: async.when(
+        skipLoadingOnReload: true,
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (e, _) => ErrorRetryView(
+          error: e,
+          onRetry: () => ref.read(cartProvider.notifier).load(),
+        ),
+        data: (cart) => cart == null || cart.items.isEmpty
+            ? _buildEmptyCart(context)
+            : Column(
+                children: [
+                  if (async.isLoading)
+                    const LinearProgressIndicator(minHeight: 2),
+                  Expanded(
+                    child: ListView.separated(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                      itemCount: cart.items.length,
+                      separatorBuilder: (_, _) => const SizedBox(height: 10),
+                      itemBuilder: (_, i) =>
+                          _CartItemCard(item: cart.items[i]),
+                    ),
                   ),
-                ),
-                _CartSummary(cart: cart),
-              ],
-            ),
+                  _CartSummary(cart: cart),
+                ],
+              ),
+      ),
     );
+  }
+
+  Future<void> _confirmClear(BuildContext context, WidgetRef ref) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('cart.clearTitle'.tr()),
+        content: Text('cart.clearConfirm'.tr()),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text('common.cancel'.tr()),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text('cart.clear'.tr(),
+                style: const TextStyle(color: AppColors.error)),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await ref.read(cartProvider.notifier).clear();
+    } catch (e) {
+      if (context.mounted) showCartError(context, e);
+    }
   }
 
   Widget _buildEmptyCart(BuildContext context) {
@@ -94,9 +102,9 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                 size: 44, color: AppColors.primary),
           ),
           const SizedBox(height: 20),
-          const Text(
-            'Sepetiniz Boş',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+          Text(
+            'cart.emptyTitle'.tr(),
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 8),
           Text(
@@ -135,12 +143,12 @@ class _CartItemCard extends ConsumerWidget {
           color: AppColors.error,
           borderRadius: BorderRadius.circular(14),
         ),
-        child: const Column(
+        child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.delete_rounded, color: Colors.white, size: 24),
-            SizedBox(height: 4),
-            Text('Sil',
+            const Icon(Icons.delete_rounded, color: Colors.white, size: 24),
+            const SizedBox(height: 4),
+            Text('cart.delete'.tr(),
                 style: TextStyle(
                     color: Colors.white,
                     fontSize: 11,
@@ -153,8 +161,7 @@ class _CartItemCard extends ConsumerWidget {
           await ref.read(cartProvider.notifier).removeItem(item.itemId);
         } catch (e) {
           if (context.mounted) {
-            ScaffoldMessenger.of(context)
-                .showSnackBar(SnackBar(content: Text(e.toString())));
+            showCartError(context, e);
           }
         }
       },
@@ -257,8 +264,7 @@ class _QuantityControl extends ConsumerWidget {
                           .updateItem(item.itemId, item.quantity - 1);
                     } catch (e) {
                       if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text(e.toString())));
+                        showCartError(context, e);
                       }
                     }
                   }
@@ -279,8 +285,7 @@ class _QuantityControl extends ConsumerWidget {
                     .updateItem(item.itemId, item.quantity + 1);
               } catch (e) {
                 if (context.mounted) {
-                  ScaffoldMessenger.of(context)
-                      .showSnackBar(SnackBar(content: Text(e.toString())));
+                  showCartError(context, e);
                 }
               }
             },
@@ -432,4 +437,13 @@ class _SummaryRow extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Snackbar with a translated message; never the raw exception.
+void showCartError(BuildContext context, Object error) {
+  final e = AppException.from(error);
+  final msg = e is ValidationException && e.message != null
+      ? e.message!
+      : e.messageKey.tr();
+  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
 }

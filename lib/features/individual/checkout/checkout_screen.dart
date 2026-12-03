@@ -82,7 +82,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final cart = ref.watch(cartProvider);
+    final cart = ref.watch(cartProvider).valueOrNull;
 
     return Scaffold(
       appBar: AppBar(

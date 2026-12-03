@@ -4,13 +4,14 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../../../core/models/category.dart';
+import '../../../core/api/app_exception.dart';
 import '../../../core/models/product.dart';
-import '../../../core/services/product_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/category_images.dart';
+import 'products_controller.dart';
 import '../../shared/providers/auth_provider.dart';
 import '../../shared/providers/cart_provider.dart';
+import '../../shared/widgets/error_retry_view.dart';
 import '../../shared/widgets/login_prompt.dart';
 
 // Web'de mouse drag scroll için global behavior
@@ -30,21 +31,13 @@ class ProductsScreen extends ConsumerStatefulWidget {
 }
 
 class _ProductsScreenState extends ConsumerState<ProductsScreen> {
-  final _searchCtrl = TextEditingController();
-
-  List<Product>  _products   = [];
-  List<Category> _categories = [];
-  bool   _isLoading  = false;
-  bool   _hasMore    = true;
-  int    _page       = 0;
-  String? _error;
-  int?   _selectedCategoryId;
+  late final TextEditingController _searchCtrl;
 
   @override
   void initState() {
     super.initState();
-    _loadCategories();
-    _loadProducts();
+    _searchCtrl = TextEditingController(
+        text: ref.read(productListProvider.notifier).search);
     if (ref.read(authProvider) != null) {
       ref.read(cartProvider.notifier).load();
     }
@@ -56,63 +49,20 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
     super.dispose();
   }
 
-  Future<void> _loadCategories() async {
-    try {
-      final cats = await ref.read(productServiceProvider).getCategories();
-      if (mounted) setState(() => _categories = cats);
-    } catch (_) {}
-  }
+  void _onSearchSubmit() =>
+      ref.read(productListProvider.notifier).setSearch(_searchCtrl.text);
 
-  Future<void> _loadProducts({bool refresh = false}) async {
-    if (_isLoading || (!_hasMore && !refresh)) return;
-    setState(() { _isLoading = true; _error = null; });
-    try {
-      final page   = refresh ? 0 : _page;
-      final result = await ref.read(productServiceProvider).getProducts(
-        page: page,
-        search: _searchCtrl.text.trim().isNotEmpty
-            ? _searchCtrl.text.trim()
-            : null,
-        categoryId: _selectedCategoryId,
-      );
-      if (!mounted) return;
-      setState(() {
-        if (refresh) {
-          _products = result.content;
-        } else {
-          _products.addAll(result.content);
-        }
-        _page    = page + 1;
-        _hasMore = _page < result.totalPages;
-      });
-    } catch (e) {
-      if (mounted) setState(() => _error = e.toString());
-    } finally {
-      if (mounted) setState(() => _isLoading = false);
-    }
-  }
+  void _selectCategory(int? id) =>
+      ref.read(productListProvider.notifier).selectCategory(id);
 
-  void _onSearchSubmit() {
-    setState(() { _products = []; _page = 0; _hasMore = true; });
-    _loadProducts(refresh: true);
-  }
-
-  void _selectCategory(int? id) {
-    if (_selectedCategoryId == id) return;
-    setState(() {
-      _selectedCategoryId = id;
-      _products = [];
-      _page     = 0;
-      _hasMore  = true;
-    });
-    _loadProducts(refresh: true);
-  }
-
-  // Item-index'e göre trigger — scroll event'ine bağımlı değil, web'de güvenilir
-  void _checkLoadMore(int index) {
-    if (!_isLoading && _hasMore && index >= _products.length - 6) {
+  // Item-index trigger: independent of scroll events, reliable on web.
+  void _checkLoadMore(ProductListState s, int index) {
+    if (!s.isLoadingMore &&
+        s.hasMore &&
+        s.loadMoreError == null &&
+        index >= s.products.length - 6) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && !_isLoading && _hasMore) _loadProducts();
+        if (mounted) ref.read(productListProvider.notifier).loadMore();
       });
     }
   }
@@ -120,6 +70,22 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
   @override
   Widget build(BuildContext context) {
     final cartCount = ref.watch(cartItemCountProvider);
+    final listAsync = ref.watch(productListProvider);
+    ref.listen<AsyncValue<ProductListState>>(productListProvider, (prev, next) {
+      final err = next.valueOrNull?.refreshError;
+      if (err != null && err != prev?.valueOrNull?.refreshError) {
+        final ex = AppException.from(err);
+        final msg = ex is ValidationException && ex.message != null
+            ? ex.message!
+            : ex.messageKey.tr();
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(msg)));
+      }
+    });
+    final categories = ref.watch(categoriesProvider).valueOrNull ?? const [];
+    final selectedCategoryId =
+        ref.read(productListProvider.notifier).selectedCategoryId;
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
@@ -186,7 +152,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
       body: Column(
         children: [
           // Kategori şeridi — mouse drag etkin
-          if (_categories.isNotEmpty)
+          if (categories.isNotEmpty)
             SizedBox(
               height: 88,
               child: ScrollConfiguration(
@@ -195,26 +161,26 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                   scrollDirection: Axis.horizontal,
                   padding: const EdgeInsets.symmetric(
                       horizontal: 12, vertical: 8),
-                  itemCount: _categories.length + 1,
+                  itemCount: categories.length + 1,
                   itemBuilder: (context, i) {
                     if (i == 0) {
                       return Padding(
                         padding: const EdgeInsets.only(right: 8),
                         child: _CatChip(
-                          label: 'Tümü',
+                          label: 'products.all'.tr(),
                           imagePath: null,
-                          selected: _selectedCategoryId == null,
+                          selected: selectedCategoryId == null,
                           onTap: () => _selectCategory(null),
                         ),
                       );
                     }
-                    final cat = _categories[i - 1];
+                    final cat = categories[i - 1];
                     return Padding(
                       padding: const EdgeInsets.only(right: 8),
                       child: _CatChip(
                         label: cat.name,
                         imagePath: CategoryImages.forName(cat.name),
-                        selected: _selectedCategoryId == cat.id,
+                        selected: selectedCategoryId == cat.id,
                         onTap: () => _selectCategory(cat.id),
                       ),
                     );
@@ -223,27 +189,24 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
               ),
             ),
 
-          // Hata mesajı
-          if (_error != null)
-            Container(
-              width: double.infinity,
-              margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: AppColors.error.withValues(alpha: 0.08),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Text(_error!,
-                  style: const TextStyle(
-                      color: AppColors.error, fontSize: 13)),
-            ),
-
           // Ürün grid
           Expanded(
             child: RefreshIndicator(
               color: AppColors.primary,
-              onRefresh: () => _loadProducts(refresh: true),
-              child: _buildGrid(),
+              onRefresh: () =>
+                  ref.read(productListProvider.notifier).refresh(),
+              child: Stack(
+                children: [
+                  Positioned.fill(child: _buildBody(listAsync)),
+                  if (listAsync.valueOrNull?.isRefreshing ?? false)
+                    const Positioned(
+                      top: 0,
+                      left: 0,
+                      right: 0,
+                      child: LinearProgressIndicator(minHeight: 2),
+                    ),
+                ],
+              ),
             ),
           ),
         ],
@@ -251,8 +214,42 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
     );
   }
 
-  Widget _buildGrid() {
-    if (_products.isEmpty && !_isLoading) {
+  static const _gridDelegate = SliverGridDelegateWithFixedCrossAxisCount(
+    crossAxisCount: 2,
+    childAspectRatio: 0.70,
+    crossAxisSpacing: 10,
+    mainAxisSpacing: 10,
+  );
+
+  Widget _buildBody(AsyncValue<ProductListState> async) {
+    final s = async.valueOrNull;
+    if (s == null) {
+      if (async.hasError) {
+        // Scrollable so pull-to-refresh also works from the error state.
+        return LayoutBuilder(
+          builder: (context, c) => SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            child: SizedBox(
+              height: c.maxHeight,
+              child: ErrorRetryView(
+                error: async.error!,
+                onRetry: () =>
+                    ref.read(productListProvider.notifier).refresh(),
+              ),
+            ),
+          ),
+        );
+      }
+      return GridView.builder(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+        gridDelegate: _gridDelegate,
+        itemCount: 6,
+        itemBuilder: (_, _) => _SkeletonCard(),
+      );
+    }
+
+    if (s.products.isEmpty) {
       return ListView(
         children: [
           SizedBox(
@@ -278,21 +275,44 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
       );
     }
 
-    return GridView.builder(
+    return CustomScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
-        childAspectRatio: 0.70,
-        crossAxisSpacing: 10,
-        mainAxisSpacing: 10,
-      ),
-      itemCount: _products.length + (_isLoading ? 2 : 0),
-      itemBuilder: (context, i) {
-        if (i < _products.length) _checkLoadMore(i);
-        if (i >= _products.length) return _SkeletonCard();
-        return _ProductCard(product: _products[i]);
-      },
+      slivers: [
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+          sliver: SliverGrid.builder(
+            gridDelegate: _gridDelegate,
+            itemCount: s.products.length + (s.isLoadingMore ? 2 : 0),
+            itemBuilder: (context, i) {
+              if (i >= s.products.length) return _SkeletonCard();
+              _checkLoadMore(s, i);
+              return _ProductCard(product: s.products[i]);
+            },
+          ),
+        ),
+        if (s.loadMoreError != null)
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 16),
+              child: Column(
+                children: [
+                  Text(
+                    AppException.from(s.loadMoreError!).messageKey.tr(),
+                    style: const TextStyle(color: AppColors.textSecondary),
+                  ),
+                  TextButton.icon(
+                    style: TextButton.styleFrom(
+                        minimumSize: const Size(48, 48)),
+                    onPressed: () =>
+                        ref.read(productListProvider.notifier).loadMore(),
+                    icon: const Icon(Icons.refresh_rounded),
+                    label: Text('common.retry'.tr()),
+                  ),
+                ],
+              ),
+            ),
+          ),
+      ],
     );
   }
 }

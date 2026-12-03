@@ -20,9 +20,15 @@ void main() async {
 
   try {
     // 2. Stripe'ı sadece mobil cihazlarda başlat (Windows/Web'de çökmesini engeller)
-    if (!kIsWeb && (Platform.isAndroid || Platform.isIOS)) {
+    final isMobile = !kIsWeb && (Platform.isAndroid || Platform.isIOS);
+    if (AppConfig.shouldInitStripe(
+        key: AppConfig.stripePublishableKey, isMobile: isMobile)) {
       Stripe.publishableKey = AppConfig.stripePublishableKey;
       await Stripe.instance.applySettings();
+    } else if (isMobile) {
+      debugPrint(
+          'STRIPE_KEY is empty: Stripe init skipped, payments will fail. '
+          'Run with --dart-define-from-file=.env.development.json');
     }
   } catch (e) {
     debugPrint("Stripe Hatası: $e (Android için MainActivity.kt dosyasını FlutterFragmentActivity yaptınız mı?)");

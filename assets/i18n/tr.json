@@ -48,18 +48,24 @@
     "outOfStock": "Stokta Yok",
     "inStock": "Stokta {} adet",
     "description": "Açıklama",
-    "rating": "Değerlendirme"
+    "rating": "Değerlendirme",
+    "all": "Tümü"
   },
   "cart": {
     "title": "Sepetim",
-    "empty": "Sepetiniz boş",
+    "empty": "Alışverişe başlamak için ürün ekleyin.",
     "shopNow": "Alışverişe Başla",
     "added": "Sepete eklendi",
     "view": "Sepeti Görüntüle",
     "total": "Toplam",
     "subtotal": "Ara Toplam",
     "discount": "İndirim",
-    "checkout": "Ödemeye Geç"
+    "checkout": "Ödemeye Geç",
+    "clear": "Temizle",
+    "clearTitle": "Sepeti Temizle",
+    "clearConfirm": "Sepetteki tüm ürünler kaldırılsın mı?",
+    "emptyTitle": "Sepetiniz boş",
+    "delete": "Sil"
   },
   "checkout": {
     "title": "Ödeme",
@@ -100,7 +106,18 @@
     "logout": "Çıkış Yap",
     "logoutConfirm": "Çıkış yapmak istediğinizden emin misiniz?"
   },
+  "errors": {
+    "network": "İnternet bağlantısı yok. Bağlantınızı kontrol edip tekrar deneyin.",
+    "timeout": "İstek zaman aşımına uğradı. Lütfen tekrar deneyin.",
+    "unauthorized": "Oturumunuzun süresi doldu. Lütfen tekrar giriş yapın.",
+    "forbidden": "Bu işlem için yetkiniz yok.",
+    "notFound": "Aradığınız şey bulunamadı.",
+    "validation": "İsteğinizdeki bir bilgi geçerli değil.",
+    "server": "Sunucu hatası. Lütfen daha sonra tekrar deneyin.",
+    "unknown": "Bir şeyler ters gitti. Lütfen tekrar deneyin."
+  },
   "common": {
+    "empty": "Henüz burada bir şey yok",
     "loading": "Yükleniyor...",
     "error": "Bir hata oluştu",
     "retry": "Tekrar Dene",

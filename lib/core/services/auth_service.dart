@@ -1,21 +1,21 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../api/api_client.dart';
-import '../api/auth_interceptor.dart';
 import '../api/endpoints.dart';
+import '../auth/token_storage.dart';
 import '../config/app_config.dart';
 import '../models/auth_response.dart';
 
-final authServiceProvider = Provider<AuthService>((ref) {
-  return AuthService(ref.watch(dioProvider));
+final Provider<AuthService> authServiceProvider = Provider<AuthService>((ref) {
+  return AuthService(ref.watch(dioProvider), ref.watch(tokenStorageProvider));
 });
 
 class AuthService {
   final Dio _dio;
+  final TokenStorage _tokens;
 
-  AuthService(this._dio);
+  AuthService(this._dio, this._tokens);
 
   Future<AuthResponse> login(String email, String password) async {
     final targetUrl = '${AppConfig.baseUrl}${Endpoints.mobileLogin}';
@@ -31,7 +31,7 @@ class AuthService {
 
       final auth = AuthResponse.fromJson(payload);
       if (!auth.requiresTwoFactor && auth.accessToken != null) {
-        await saveAuthTokens(payload);
+        await _tokens.saveSession(payload);
       }
       return auth;
     } on DioException catch (e) {
@@ -74,18 +74,17 @@ class AuthService {
     if (payload == null) throw body['errorMessage'] ?? '2FA verification failed';
 
     final auth = AuthResponse.fromJson(payload);
-    if (auth.accessToken != null) await saveAuthTokens(payload);
+    if (auth.accessToken != null) await _tokens.saveSession(payload);
     return auth;
   }
 
   Future<void> logout() async {
     try {
-      const storage = FlutterSecureStorage();
-      final refreshToken = await storage.read(key: kRefreshToken);
+      final refreshToken = await _tokens.readRefreshToken();
       if (refreshToken != null) {
         await _dio.post(Endpoints.mobileLogout, data: {'refreshToken': refreshToken});
       }
     } catch (_) {}
-    await clearAuthTokens();
+    await _tokens.clear();
   }
 }

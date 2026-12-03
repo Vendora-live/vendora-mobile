@@ -48,18 +48,24 @@
     "outOfStock": "Out of Stock",
     "inStock": "{} in stock",
     "description": "Description",
-    "rating": "Rating"
+    "rating": "Rating",
+    "all": "All"
   },
   "cart": {
     "title": "My Cart",
-    "empty": "Your cart is empty",
+    "empty": "Add products to start shopping.",
     "shopNow": "Shop Now",
     "added": "Added to cart",
     "view": "View Cart",
     "total": "Total",
     "subtotal": "Subtotal",
     "discount": "Discount",
-    "checkout": "Proceed to Checkout"
+    "checkout": "Proceed to Checkout",
+    "clear": "Clear",
+    "clearTitle": "Clear cart",
+    "clearConfirm": "Remove all items from your cart?",
+    "emptyTitle": "Your cart is empty",
+    "delete": "Delete"
   },
   "checkout": {
     "title": "Checkout",
@@ -100,7 +106,18 @@
     "logout": "Sign Out",
     "logoutConfirm": "Are you sure you want to sign out?"
   },
+  "errors": {
+    "network": "No internet connection. Check your network and try again.",
+    "timeout": "The request timed out. Please try again.",
+    "unauthorized": "Your session has expired. Please sign in again.",
+    "forbidden": "You don't have permission to do that.",
+    "notFound": "We couldn't find what you were looking for.",
+    "validation": "Something in your request isn't valid.",
+    "server": "Server error. Please try again later.",
+    "unknown": "Something went wrong. Please try again."
+  },
   "common": {
+    "empty": "Nothing here yet",
     "loading": "Loading...",
     "error": "An error occurred",
     "retry": "Retry",
