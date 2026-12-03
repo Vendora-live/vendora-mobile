@@ -26,8 +26,8 @@ class ProductService {
       'pageNumber': page,
       'pageSize': size,
       if (search != null && search.isNotEmpty) 'search': search,
-      if (categoryId != null) 'categoryId': categoryId,
-      if (storeId != null) 'storeId': storeId,
+      'categoryId': ?categoryId,
+      'storeId': ?storeId,
     });
     final body = response.data as Map<String, dynamic>;
     final payload = body['payload'] as Map<String, dynamic>?;

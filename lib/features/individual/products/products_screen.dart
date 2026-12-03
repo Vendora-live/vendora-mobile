@@ -77,8 +77,11 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
       );
       if (!mounted) return;
       setState(() {
-        if (refresh) _products = result.content;
-        else         _products.addAll(result.content);
+        if (refresh) {
+          _products = result.content;
+        } else {
+          _products.addAll(result.content);
+        }
         _page    = page + 1;
         _hasMore = _page < result.totalPages;
       });
@@ -227,7 +230,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
               margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: AppColors.error.withOpacity(0.08),
+                color: AppColors.error.withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Text(_error!,
@@ -380,7 +383,7 @@ class _CatChip extends StatelessWidget {
           ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.05),
+              color: Colors.black.withValues(alpha: 0.05),
               blurRadius: 6,
               offset: const Offset(0, 2),
             ),
@@ -397,7 +400,7 @@ class _CatChip extends StatelessWidget {
                       width: 34,
                       height: 34,
                       fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => const Icon(
+                      errorBuilder: (_, _, _) => const Icon(
                         Icons.category_rounded,
                         size: 26,
                         color: AppColors.textMuted,
@@ -450,7 +453,7 @@ class _ProductCard extends ConsumerWidget {
           borderRadius: BorderRadius.circular(12),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.07),
+              color: Colors.black.withValues(alpha: 0.07),
               blurRadius: 8,
               offset: const Offset(0, 2),
             ),
@@ -533,12 +536,12 @@ class _ProductCard extends ConsumerWidget {
         imageUrl: url,
         fit: BoxFit.cover,
         width: double.infinity,
-        placeholder: (_, __) => Container(
+        placeholder: (_, _) => Container(
           color: scheme.surfaceContainerHighest,
           child: const Center(
               child: CircularProgressIndicator(strokeWidth: 2)),
         ),
-        errorWidget: (_, __, ___) => _fallback(fallbackAsset, scheme),
+        errorWidget: (_, _, _) => _fallback(fallbackAsset, scheme),
       );
     }
     return _fallback(fallbackAsset, scheme);
@@ -549,7 +552,7 @@ class _ProductCard extends ConsumerWidget {
       return Image.asset(assetPath,
           fit: BoxFit.cover,
           width: double.infinity,
-          errorBuilder: (_, __, ___) => _placeholder(scheme));
+          errorBuilder: (_, _, _) => _placeholder(scheme));
     }
     return _placeholder(scheme);
   }

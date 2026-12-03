@@ -158,10 +158,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         width: double.infinity,
                         padding: const EdgeInsets.all(14),
                         decoration: BoxDecoration(
-                          color: AppColors.error.withOpacity(0.08),
+                          color: AppColors.error.withValues(alpha: 0.08),
                           borderRadius: BorderRadius.circular(10),
                           border: Border.all(
-                              color: AppColors.error.withOpacity(0.25)),
+                              color: AppColors.error.withValues(alpha: 0.25)),
                         ),
                         child: Row(
                           children: [

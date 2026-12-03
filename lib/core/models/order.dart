@@ -1,3 +1,4 @@
+// ignore_for_file: constant_identifier_names -- names must match the backend's UPPER_CASE status strings (used for JSON parsing and i18n keys).
 import '../config/app_config.dart';
 
 String _prefixUrl(String? raw) {

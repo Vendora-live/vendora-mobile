@@ -52,7 +52,7 @@ class AuthService {
     final response = await _dio.post(Endpoints.register, data: {
       'email': email,
       'password': password,
-      if (age != null) 'age': age,
+      'age': ?age,
       if (city != null && city.isNotEmpty) 'city': city,
       if (state != null && state.isNotEmpty) 'state': state,
       if (country != null && country.isNotEmpty) 'country': country,

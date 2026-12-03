@@ -136,13 +136,13 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                         itemBuilder: (_, i) => CachedNetworkImage(
                           imageUrl: p.images[i].imageUrl,
                           fit: BoxFit.cover,
-                          placeholder: (_, __) => Container(
+                          placeholder: (_, _) => Container(
                             color: scheme.surfaceContainerHighest,
                             child: const Center(
                               child: CircularProgressIndicator(strokeWidth: 2),
                             ),
                           ),
-                          errorWidget: (_, __, ___) => Container(
+                          errorWidget: (_, _, _) => Container(
                             color: scheme.surfaceContainerHighest,
                             child: const Icon(Icons.image_not_supported_rounded,
                                 size: 60, color: AppColors.textMuted),
@@ -163,7 +163,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                 left: 12,
                 child: Material(
                   shape: const CircleBorder(),
-                  color: Colors.white.withOpacity(0.9),
+                  color: Colors.white.withValues(alpha: 0.9),
                   elevation: 2,
                   shadowColor: Colors.black26,
                   child: InkWell(
@@ -195,7 +195,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                         decoration: BoxDecoration(
                           color: i == _imageIndex
                               ? AppColors.primary
-                              : Colors.white.withOpacity(0.7),
+                              : Colors.white.withValues(alpha: 0.7),
                           borderRadius: BorderRadius.circular(3),
                         ),
                       ),
@@ -238,8 +238,8 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                           horizontal: 10, vertical: 3),
                       decoration: BoxDecoration(
                         color: p.stockQuantity > 0
-                            ? AppColors.success.withOpacity(0.1)
-                            : AppColors.error.withOpacity(0.1),
+                            ? AppColors.success.withValues(alpha: 0.1)
+                            : AppColors.error.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(20),
                       ),
                       child: Row(
@@ -390,7 +390,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
         color: Theme.of(context).cardColor,
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.08),
+            color: Colors.black.withValues(alpha: 0.08),
             blurRadius: 12,
             offset: const Offset(0, -3),
           ),

@@ -105,9 +105,9 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                   margin: const EdgeInsets.only(bottom: 16),
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: AppColors.error.withOpacity(0.08),
+                    color: AppColors.error.withValues(alpha: 0.08),
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: AppColors.error.withOpacity(0.25)),
+                    border: Border.all(color: AppColors.error.withValues(alpha: 0.25)),
                   ),
                   child: Row(
                     children: [

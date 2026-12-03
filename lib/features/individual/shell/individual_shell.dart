@@ -16,9 +16,13 @@ class IndividualShell extends ConsumerWidget {
     final location  = GoRouterState.of(context).matchedLocation;
 
     int selectedIndex = 0;
-    if (location.startsWith('/individual/cart'))    selectedIndex = 1;
-    else if (location.startsWith('/individual/orders'))  selectedIndex = 2;
-    else if (location.startsWith('/individual/profile')) selectedIndex = 3;
+    if (location.startsWith('/individual/cart')) {
+      selectedIndex = 1;
+    } else if (location.startsWith('/individual/orders')) {
+      selectedIndex = 2;
+    } else if (location.startsWith('/individual/profile')) {
+      selectedIndex = 3;
+    }
 
     return Scaffold(
       body: child,
@@ -26,7 +30,7 @@ class IndividualShell extends ConsumerWidget {
         decoration: BoxDecoration(
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.08),
+              color: Colors.black.withValues(alpha: 0.08),
               blurRadius: 12,
               offset: const Offset(0, -2),
             ),

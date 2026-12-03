@@ -67,7 +67,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                   child: ListView.separated(
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
                     itemCount: cart.items.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 10),
+                    separatorBuilder: (_, _) => const SizedBox(height: 10),
                     itemBuilder: (_, i) =>
                         _CartItemCard(item: cart.items[i]),
                   ),
@@ -165,7 +165,7 @@ class _CartItemCard extends ConsumerWidget {
           borderRadius: BorderRadius.circular(14),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.05),
+              color: Colors.black.withValues(alpha: 0.05),
               blurRadius: 8,
               offset: const Offset(0, 2),
             ),
@@ -182,7 +182,7 @@ class _CartItemCard extends ConsumerWidget {
                       width: 72,
                       height: 72,
                       fit: BoxFit.cover,
-                      errorWidget: (_, __, ___) => Container(
+                      errorWidget: (_, _, _) => Container(
                         width: 72,
                         height: 72,
                         color: scheme.surfaceContainerHighest,
@@ -325,7 +325,7 @@ class _CartSummary extends ConsumerWidget {
         color: Theme.of(context).cardColor,
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.07),
+            color: Colors.black.withValues(alpha: 0.07),
             blurRadius: 12,
             offset: const Offset(0, -3),
           ),

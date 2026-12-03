@@ -86,7 +86,7 @@ final authProvider = StateNotifierProvider<AuthNotifier, UserMeta?>((ref) {
   return AuthNotifier(ref.watch(authServiceProvider));
 });
 
-/// Init tamamlanana kadar AsyncLoading, sonra AsyncData<void>.
+/// Init tamamlanana kadar AsyncLoading, sonra AsyncData`<void>`.
 /// Router bunu bekler, init bitince refresh tetikler.
 final authInitProvider = FutureProvider<void>((ref) {
   return ref.read(authProvider.notifier).initFuture;

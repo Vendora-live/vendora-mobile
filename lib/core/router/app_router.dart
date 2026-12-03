@@ -90,8 +90,8 @@ final routerProvider = Provider<GoRouter>((ref) {
   );
 
   // Init tamamlandığında ve auth değiştiğinde router redirect'i yeniden çalıştır.
-  ref.listen(authInitProvider, (_, __) => router.refresh());
-  ref.listen(authProvider, (_, __) => router.refresh());
+  ref.listen(authInitProvider, (_, _) => router.refresh());
+  ref.listen(authProvider, (_, _) => router.refresh());
 
   return router;
 });

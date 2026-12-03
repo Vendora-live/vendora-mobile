@@ -141,9 +141,9 @@ class _ForgotPasswordScreenState
             width: double.infinity,
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: AppColors.error.withOpacity(0.08),
+              color: AppColors.error.withValues(alpha: 0.08),
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: AppColors.error.withOpacity(0.25)),
+              border: Border.all(color: AppColors.error.withValues(alpha: 0.25)),
             ),
             child: Row(
               children: [
@@ -207,9 +207,9 @@ class _ForgotPasswordScreenState
         Container(
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
-            color: AppColors.success.withOpacity(0.08),
+            color: AppColors.success.withValues(alpha: 0.08),
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: AppColors.success.withOpacity(0.25)),
+            border: Border.all(color: AppColors.success.withValues(alpha: 0.25)),
           ),
           child: Row(
             children: [

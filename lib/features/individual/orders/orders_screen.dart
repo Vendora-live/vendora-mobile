@@ -62,7 +62,7 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
                     : ListView.separated(
                         padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
                         itemCount: _orders.length + (_hasMore ? 1 : 0),
-                        separatorBuilder: (_, __) =>
+                        separatorBuilder: (_, _) =>
                             const SizedBox(height: 10),
                         itemBuilder: (context, i) {
                           if (i == _orders.length) {
@@ -150,7 +150,7 @@ class _OrderCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(14),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.05),
+              color: Colors.black.withValues(alpha: 0.05),
               blurRadius: 8,
               offset: const Offset(0, 2),
             ),
@@ -267,7 +267,7 @@ class _StatusBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
+        color: color.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Text(
