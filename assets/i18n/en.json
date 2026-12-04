@@ -27,7 +27,9 @@
       "subtitle": "Enter the 6-digit code from your authenticator app",
       "verify": "Verify",
       "back": "Back to Login",
-      "invalidCode": "Please enter a valid 6-digit code"
+      "invalidCode": "Please enter a valid 6-digit code",
+      "title": "Two-step verification",
+      "code": "Verification code"
     },
     "backToLogin": "Back to Login",
     "loginRequired": "Login Required",
@@ -38,7 +40,12 @@
       "send": "Send Reset Link",
       "sent": "Check your email! We've sent a password reset link.",
       "error": "Failed to send reset email. Please try again."
-    }
+    },
+    "subtitle": "Sign in to your account",
+    "or": "or",
+    "invalidCredentials": "Incorrect email or password.",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password"
   },
   "products": {
     "title": "Products",
@@ -49,7 +56,10 @@
     "inStock": "{} in stock",
     "description": "Description",
     "rating": "Rating",
-    "all": "All"
+    "all": "All",
+    "clearSearch": "Clear search",
+    "price": "Price",
+    "quantity": "Quantity"
   },
   "cart": {
     "title": "My Cart",
@@ -65,7 +75,12 @@
     "clearTitle": "Clear cart",
     "clearConfirm": "Remove all items from your cart?",
     "emptyTitle": "Your cart is empty",
-    "delete": "Delete"
+    "delete": "Delete",
+    "increase": "Increase quantity",
+    "decrease": "Decrease quantity",
+    "pay": "Checkout",
+    "itemCount": "{} items",
+    "cleared": "Cart cleared"
   },
   "checkout": {
     "title": "Checkout",
@@ -75,7 +90,8 @@
     "success": "Order placed successfully!",
     "noAddress": "Add a delivery address to continue.",
     "addAddress": "Add address",
-    "paymentFailed": "Payment failed. You can try again from the order page."
+    "paymentFailed": "Payment failed. You can try again from the order page.",
+    "successTitle": "Payment successful"
   },
   "orders": {
     "title": "My Orders",
@@ -98,14 +114,28 @@
       "REFUNDED": "Refunded",
       "CANCELLED": "Cancelled"
     },
-    "payNow": "Pay now"
+    "payNow": "Pay now",
+    "orderNumber": "Order #{}",
+    "subOrderNumber": "Sub-order #{}",
+    "itemOne": "{} item",
+    "itemOther": "{} items",
+    "noOrdersHint": "Your orders will appear here once you place one."
   },
   "profile": {
     "title": "Profile",
     "myOrders": "My Orders",
     "myCart": "My Cart",
     "logout": "Sign Out",
-    "logoutConfirm": "Are you sure you want to sign out?"
+    "logoutConfirm": "Are you sure you want to sign out?",
+    "shopping": "My shopping",
+    "settings": "Settings",
+    "language": "Language",
+    "theme": "Theme",
+    "langEnglish": "English",
+    "langTurkish": "Türkçe",
+    "themeSystem": "System",
+    "themeLight": "Light",
+    "themeDark": "Dark"
   },
   "errors": {
     "network": "No internet connection. Check your network and try again.",
@@ -125,7 +155,8 @@
     "save": "Save",
     "cancel": "Cancel",
     "back": "Back",
-    "confirm": "Confirm"
+    "confirm": "Confirm",
+    "addToCart": "Add to cart"
   },
   "addresses": {
     "title": "Addresses",
@@ -141,6 +172,27 @@
     "save": "Save",
     "delete": "Delete",
     "deleteTitle": "Delete address?",
-    "deleteConfirm": "This address will be removed."
+    "deleteConfirm": "This address will be removed.",
+    "saved": "Address saved"
+  },
+  "home": {
+    "hello": "Hello",
+    "helloNamed": "Hello, {name}",
+    "title": "What are you looking for today?",
+    "promoTitle": "Discover today's picks",
+    "promoSubtitle": "Fresh products from our stores",
+    "newArrivals": "New arrivals",
+    "forYou": "For you",
+    "promo2Title": "Many stores, one cart",
+    "promo2Subtitle": "Shop across stores in a single checkout",
+    "promo3Title": "Pay securely",
+    "promo3Subtitle": "Card payments are protected by Stripe",
+    "featured": "Featured"
+  },
+  "nav": {
+    "explore": "Explore",
+    "cart": "Cart",
+    "orders": "Orders",
+    "account": "Account"
   }
 }

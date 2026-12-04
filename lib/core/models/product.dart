@@ -1,4 +1,4 @@
-import '../api/endpoints.dart';
+import '../utils/image_url.dart';
 
 class Product {
   final int id;
@@ -58,34 +58,32 @@ class Product {
     final primary = images.where((i) => i.isPrimary).firstOrNull;
     return primary?.imageUrl ?? images.first.imageUrl;
   }
+
+  ImageSource get primaryImage {
+    if (images.isEmpty) return const NoImageSource();
+    return (images.where((i) => i.isPrimary).firstOrNull ?? images.first).image;
+  }
 }
 
 class ProductImage {
   final int id;
-  final String imageUrl;
+  final ImageSource image;
   final bool isPrimary;
 
+  /// [imageUrl] is the raw backend value; it is resolved via [resolveImageUrl].
   ProductImage({
     required this.id,
-    required this.imageUrl,
+    required String imageUrl,
     required this.isPrimary,
-  });
+  }) : image = resolveImageUrl(imageUrl);
+
+  /// Network url for current screens; '' when the image is not a network one.
+  String get imageUrl => image.networkUrl ?? '';
 
   factory ProductImage.fromJson(Map<String, dynamic> json) {
-    String rawUrl = json['imageUrl'] ?? '';
-
-    if (rawUrl.startsWith('/')) {
-      // Relative path — backend base URL ile tamamla
-      rawUrl = '${Endpoints.baseUrl}$rawUrl';
-    } else if (!rawUrl.startsWith('http')) {
-      // "categories/xxx.jfif" gibi asset path'ler veya geçersiz URL'ler
-      // Network image olarak yüklenemez, fallback devreye girer.
-      rawUrl = '';
-    }
-
     return ProductImage(
       id: json['id'],
-      imageUrl: rawUrl,
+      imageUrl: json['imageUrl'] ?? '',
       isPrimary: json['isPrimary'] ?? false,
     );
   }

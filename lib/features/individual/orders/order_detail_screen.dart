@@ -5,11 +5,18 @@ import 'package:flutter_stripe/flutter_stripe.dart'
     show FailureCode, StripeException;
 import 'package:go_router/go_router.dart';
 import '../../../core/models/order.dart';
-import '../../../core/theme/app_colors.dart';
 import '../../../core/api/app_exception.dart';
 import '../../../core/services/order_service.dart';
+import '../../../core/theme/vendora_tokens.dart';
+import '../../shared/widgets/app_image.dart';
+import '../../shared/widgets/bottom_action_bar.dart';
 import '../../shared/widgets/error_retry_view.dart';
+import '../../shared/widgets/payment_success.dart';
+import '../../shared/widgets/price_text.dart';
+import '../../shared/widgets/skeleton.dart';
+import '../../shared/widgets/status_badge.dart';
 import '../checkout/stripe_payment.dart';
+import 'order_date.dart';
 import 'order_detail_controller.dart';
 import 'orders_controller.dart';
 
@@ -20,151 +27,223 @@ class OrderDetailScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final order = ref.watch(orderDetailProvider(orderId));
-    return Scaffold(
-      appBar: AppBar(
-        title: Text('orders.detail'.tr()),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded),
-          tooltip: 'common.back'.tr(),
-          onPressed: () => context.pop(),
+    // Opened with `go` (e.g. after a cancelled payment) there is nothing to
+    // pop; back then goes to the orders list instead of leaving the app.
+    final router = GoRouter.maybeOf(context);
+    final canPop = router?.canPop() ?? Navigator.of(context).canPop();
+    void back() =>
+        canPop ? Navigator.of(context).pop() : router?.go('/individual/orders');
+    return PopScope(
+      canPop: canPop,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) back();
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text('orders.detail'.tr()),
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back_ios_new_rounded),
+            tooltip: 'common.back'.tr(),
+            onPressed: back,
+          ),
         ),
-      ),
-      body: order.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => ErrorRetryView(
-          error: e,
-          onRetry: () => ref.invalidate(orderDetailProvider(orderId)),
+        body: order.when(
+          loading: () => const _DetailSkeleton(),
+          error: (e, _) => ErrorRetryView(
+            error: e,
+            onRetry: () => ref.invalidate(orderDetailProvider(orderId)),
+          ),
+          data: (o) => _Content(order: o),
         ),
-        data: _buildContent,
+        bottomNavigationBar: switch (order.valueOrNull) {
+          final o? when o.status == OrderStatus.PENDING => _PayBar(order: o),
+          _ => null,
+        },
       ),
     );
   }
+}
 
-  Widget _buildContent(Order order) {
+class _DetailSkeleton extends StatelessWidget {
+  const _DetailSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      physics: const NeverScrollableScrollPhysics(),
+      padding: const EdgeInsets.all(VendoraTokens.screenPadding),
+      children: const [
+        Skeleton(shape: SkeletonShape.listTile),
+        SizedBox(height: VendoraTokens.s16),
+        Skeleton(shape: SkeletonShape.listTile),
+        SizedBox(height: VendoraTokens.gridGap),
+        Skeleton(shape: SkeletonShape.listTile),
+      ],
+    );
+  }
+}
+
+class _Content extends StatelessWidget {
+  final Order order;
+  const _Content({required this.order});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final tt = Theme.of(context).textTheme;
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(VendoraTokens.screenPadding),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Order summary card
-          _SectionCard(
-            children: [
-              _InfoRow(
-                icon: Icons.tag_rounded,
-                label: 'orders.orderId'.tr(),
-                value: '#${order.id}',
-              ),
-              _InfoRow(
-                icon: Icons.calendar_today_outlined,
-                label: 'orders.date'.tr(),
-                value: _formatDate(order.createdAt),
-              ),
-              _InfoRow(
-                icon: Icons.info_outline_rounded,
-                label: 'orders.statusLabel'.tr(),
-                value: 'orders.status.${order.status.name}'.tr(),
-                valueColor: _statusColor(order.status),
-              ),
-              _InfoRow(
-                icon: Icons.payments_outlined,
-                label: 'orders.total'.tr(),
-                value: '₺${order.grandTotal.toStringAsFixed(2)}',
-                valueStyle: const TextStyle(
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.primary,
-                  fontSize: 17,
-                ),
-              ),
-            ],
-          ),
-          if (order.status == OrderStatus.PENDING) ...[
-            const SizedBox(height: 16),
-            _PayNowButton(orderId: order.id),
-          ],
-          const SizedBox(height: 20),
-
-          // Items
-          if (order.items.isNotEmpty) ...[
-            _SectionHeader(
-              icon: Icons.inventory_2_outlined,
-              label: 'orders.items'.tr(),
-            ),
-            const SizedBox(height: 10),
-            _SectionCard(
-              children: order.items
-                  .map(
-                    (item) => Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 8),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  item.productName,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w500,
-                                    fontSize: 14,
-                                  ),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  '× ${item.quantity}',
-                                  style: const TextStyle(
-                                    color: AppColors.textSecondary,
-                                    fontSize: 12,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          Text(
-                            '₺${item.subtotal.toStringAsFixed(2)}',
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w600,
-                              fontSize: 14,
-                            ),
-                          ),
-                        ],
+          _Card(
+            key: Key('order-header-${order.id}'),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'orders.orderNumber'.tr(args: ['${order.id}']),
+                        style: tt.titleMedium!.copyWith(color: t.fg),
                       ),
-                    ),
-                  )
-                  .toList(),
+                      const SizedBox(height: VendoraTokens.s4),
+                      Text(
+                        formatOrderDate(context, order.createdAt),
+                        style: tt.bodySmall!.copyWith(color: t.muted),
+                      ),
+                    ],
+                  ),
+                ),
+                StatusBadge(status: order.status),
+              ],
             ),
-            const SizedBox(height: 20),
+          ),
+          if (order.items.isNotEmpty) ...[
+            const SizedBox(height: VendoraTokens.s20),
+            _SectionTitle('orders.items'.tr()),
+            _Card(child: _ItemList(items: order.items)),
           ],
-
-          // Sub-orders
           if (order.subOrders.isNotEmpty) ...[
-            _SectionHeader(
-              icon: Icons.local_shipping_outlined,
-              label: 'orders.subOrders'.tr(),
-            ),
-            const SizedBox(height: 10),
-            ...order.subOrders.map((sub) => _SubOrderCard(order: sub)),
+            const SizedBox(height: VendoraTokens.s20),
+            _SectionTitle('orders.subOrders'.tr()),
+            for (final sub in order.subOrders) _SubOrderCard(order: sub),
           ],
+          const SizedBox(height: VendoraTokens.s20),
+          _Card(
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'orders.total'.tr(),
+                    style: tt.titleSmall!.copyWith(color: t.muted),
+                  ),
+                ),
+                PriceText(order.grandTotal, size: PriceSize.large),
+              ],
+            ),
+          ),
         ],
       ),
     );
   }
+}
 
-  Color _statusColor(OrderStatus s) => switch (s) {
-    OrderStatus.PENDING => AppColors.warning,
-    OrderStatus.PAID => AppColors.primary,
-    OrderStatus.DELIVERED ||
-    OrderStatus.PARTIALLY_DELIVERED => AppColors.success,
-    OrderStatus.CANCELLED => AppColors.error,
-    _ => AppColors.textSecondary,
-  };
+class _SectionTitle extends StatelessWidget {
+  final String text;
+  const _SectionTitle(this.text);
 
-  String _formatDate(String raw) {
-    try {
-      final dt = DateTime.parse(raw);
-      return '${dt.day}/${dt.month}/${dt.year}';
-    } catch (_) {
-      return raw;
-    }
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: VendoraTokens.s10),
+    child: Text(
+      text,
+      style: Theme.of(
+        context,
+      ).textTheme.titleMedium!.copyWith(color: context.tokens.fg),
+    ),
+  );
+}
+
+class _Card extends StatelessWidget {
+  final Widget child;
+  const _Card({super.key, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(VendoraTokens.s16),
+      decoration: BoxDecoration(
+        color: t.card,
+        borderRadius: BorderRadius.circular(t.radiusCard),
+        boxShadow: t.cardShadow,
+      ),
+      child: child,
+    );
+  }
+}
+
+class _ItemList extends StatelessWidget {
+  final List<OrderItem> items;
+  const _ItemList({required this.items});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final tt = Theme.of(context).textTheme;
+    return Column(
+      children: [
+        for (var i = 0; i < items.length; i++) ...[
+          if (i > 0)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: VendoraTokens.s10),
+              child: Divider(height: 1, color: t.line),
+            ),
+          Row(
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(t.radiusChip),
+                child: AppImage(
+                  source: items[i].image,
+                  width: t.cartThumb,
+                  height: t.cartThumb,
+                ),
+              ),
+              const SizedBox(width: VendoraTokens.s12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      items[i].productName,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: tt.titleSmall!.copyWith(color: t.fg),
+                    ),
+                    const SizedBox(height: VendoraTokens.s4),
+                    Row(
+                      children: [
+                        Text(
+                          '${items[i].quantity} ×',
+                          style: tt.bodySmall!.copyWith(color: t.muted),
+                        ),
+                        const SizedBox(width: VendoraTokens.s4),
+                        PriceText(items[i].price, size: PriceSize.small),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: VendoraTokens.s8),
+              PriceText(items[i].subtotal),
+            ],
+          ),
+        ],
+      ],
+    );
   }
 }
 
@@ -174,198 +253,46 @@ class _SubOrderCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.circular(14),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Text(
-                '#${order.id}',
-                style: const TextStyle(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 14,
-                ),
-              ),
-              const Spacer(),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  color: AppColors.primaryLight,
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Text(
-                  'orders.status.${order.status.name}'.tr(),
-                  style: const TextStyle(
-                    color: AppColors.primary,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
+    final t = context.tokens;
+    final tt = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: VendoraTokens.gridGap),
+      child: _Card(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'orders.subOrderNumber'.tr(args: ['${order.id}']),
+                    style: tt.titleSmall!.copyWith(color: t.fg),
                   ),
                 ),
-              ),
+                StatusBadge(status: order.status),
+              ],
+            ),
+            if (order.items.isNotEmpty) ...[
+              const SizedBox(height: VendoraTokens.s12),
+              _ItemList(items: order.items),
             ],
-          ),
-          if (order.items.isNotEmpty) ...[
-            const SizedBox(height: 10),
-            Divider(color: Theme.of(context).dividerColor, height: 1),
-            const SizedBox(height: 10),
-            ...order.items.map(
-              (item) => Padding(
-                padding: const EdgeInsets.symmetric(vertical: 3),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        '${item.productName} × ${item.quantity}',
-                        style: const TextStyle(
-                          fontSize: 13,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                    ),
-                    Text(
-                      '₺${item.subtotal.toStringAsFixed(2)}',
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
           ],
-        ],
+        ),
       ),
     );
   }
 }
 
-class _SectionHeader extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  const _SectionHeader({required this.icon, required this.label});
+/// Floating "Pay now" bar for PENDING orders (existing PaymentSheet flow).
+class _PayBar extends ConsumerStatefulWidget {
+  const _PayBar({required this.order});
+  final Order order;
 
   @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Icon(icon, size: 16, color: AppColors.textSecondary),
-        const SizedBox(width: 6),
-        Text(
-          label,
-          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
-        ),
-      ],
-    );
-  }
+  ConsumerState<_PayBar> createState() => _PayBarState();
 }
 
-class _SectionCard extends StatelessWidget {
-  final List<Widget> children;
-  const _SectionCard({required this.children});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.circular(14),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          for (int i = 0; i < children.length; i++) ...[
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: children[i],
-            ),
-            if (i < children.length - 1)
-              Divider(height: 1, color: Theme.of(context).dividerColor),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _InfoRow extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final String value;
-  final Color? valueColor;
-  final TextStyle? valueStyle;
-
-  const _InfoRow({
-    required this.icon,
-    required this.label,
-    required this.value,
-    this.valueColor,
-    this.valueStyle,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Icon(icon, size: 16, color: AppColors.textMuted),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(
-            label,
-            style: const TextStyle(
-              color: AppColors.textSecondary,
-              fontSize: 13,
-            ),
-          ),
-        ),
-        Text(
-          value,
-          style:
-              valueStyle ??
-              TextStyle(
-                fontWeight: FontWeight.w600,
-                fontSize: 13,
-                color: valueColor,
-              ),
-        ),
-      ],
-    );
-  }
-}
-
-class _PayNowButton extends ConsumerStatefulWidget {
-  const _PayNowButton({required this.orderId});
-  final int orderId;
-
-  @override
-  ConsumerState<_PayNowButton> createState() => _PayNowButtonState();
-}
-
-class _PayNowButtonState extends ConsumerState<_PayNowButton> {
+class _PayBarState extends ConsumerState<_PayBar> {
   bool _busy = false;
 
   Future<void> _pay() async {
@@ -374,9 +301,10 @@ class _PayNowButtonState extends ConsumerState<_PayNowButton> {
     try {
       final secret = await ref
           .read(orderServiceProvider)
-          .createPaymentIntent(widget.orderId);
+          .createPaymentIntent(widget.order.id);
       await ref.read(stripePaymentProvider)(secret);
-      ref.invalidate(orderDetailProvider(widget.orderId));
+      if (mounted) await showPaymentSuccess(context);
+      ref.invalidate(orderDetailProvider(widget.order.id));
       ref.invalidate(ordersProvider);
     } on StripeException catch (e) {
       if (e.error.code != FailureCode.Canceled) {
@@ -399,27 +327,13 @@ class _PayNowButtonState extends ConsumerState<_PayNowButton> {
 
   @override
   Widget build(BuildContext context) {
-    return ElevatedButton(
+    return BottomActionBar(
       key: const Key('order-pay-now'),
-      style: ElevatedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
-      onPressed: _busy ? null : _pay,
-      child: _busy
-          ? const SizedBox(
-              height: 20,
-              width: 20,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                color: Colors.white,
-              ),
-            )
-          : Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(Icons.lock_outline, size: 18),
-                const SizedBox(width: 8),
-                Text('orders.payNow'.tr()),
-              ],
-            ),
+      label: 'orders.total'.tr(),
+      price: widget.order.grandTotal,
+      ctaLabel: 'orders.payNow'.tr(),
+      loading: _busy,
+      onCta: _busy ? null : _pay,
     );
   }
 }

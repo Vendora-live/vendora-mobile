@@ -1,10 +1,9 @@
 import 'package:dio/dio.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../api/api_client.dart';
+import '../api/app_exception.dart';
 import '../api/endpoints.dart';
 import '../auth/token_storage.dart';
-import '../config/app_config.dart';
 import '../models/auth_response.dart';
 
 final Provider<AuthService> authServiceProvider = Provider<AuthService>((ref) {
@@ -18,27 +17,20 @@ class AuthService {
   AuthService(this._dio, this._tokens);
 
   Future<AuthResponse> login(String email, String password) async {
-    final targetUrl = '${AppConfig.baseUrl}${Endpoints.mobileLogin}';
-    debugPrint('[Auth] Login attempt → $targetUrl');
-    try {
-      final response = await _dio.post(Endpoints.mobileLogin, data: {
-        'email': email,
-        'password': password,
-      });
-      final body = response.data as Map<String, dynamic>;
-      final payload = body['payload'] as Map<String, dynamic>?;
-      if (payload == null) throw body['errorMessage'] ?? 'Login failed';
+    // HTTP errors propagate as DioException; screens map them with AppException.from.
+    final response = await _dio.post(
+      Endpoints.mobileLogin,
+      data: {'email': email, 'password': password},
+    );
+    final body = response.data as Map<String, dynamic>;
+    final payload = body['payload'] as Map<String, dynamic>?;
+    if (payload == null) throw _failure(body);
 
-      final auth = AuthResponse.fromJson(payload);
-      if (!auth.requiresTwoFactor && auth.accessToken != null) {
-        await _tokens.saveSession(payload);
-      }
-      return auth;
-    } on DioException catch (e) {
-      final type = e.type.name;
-      final status = e.response?.statusCode;
-      throw 'Bağlantı hatası ($type${status != null ? " $status" : ""})\nURL: $targetUrl';
+    final auth = AuthResponse.fromJson(payload);
+    if (!auth.requiresTwoFactor && auth.accessToken != null) {
+      await _tokens.saveSession(payload);
     }
+    return auth;
   }
 
   Future<void> register({
@@ -49,29 +41,32 @@ class AuthService {
     String? state,
     String? country,
   }) async {
-    final response = await _dio.post(Endpoints.register, data: {
-      'email': email,
-      'password': password,
-      'age': ?age,
-      if (city != null && city.isNotEmpty) 'city': city,
-      if (state != null && state.isNotEmpty) 'state': state,
-      if (country != null && country.isNotEmpty) 'country': country,
-    });
+    final response = await _dio.post(
+      Endpoints.register,
+      data: {
+        'email': email,
+        'password': password,
+        'age': ?age,
+        if (city != null && city.isNotEmpty) 'city': city,
+        if (state != null && state.isNotEmpty) 'state': state,
+        if (country != null && country.isNotEmpty) 'country': country,
+      },
+    );
     final body = response.data as Map<String, dynamic>;
     final status = body['status'] as int? ?? 500;
     if (status != 200 && status != 201) {
-      throw body['errorMessage'] ?? 'Registration failed';
+      throw _failure(body);
     }
   }
 
   Future<AuthResponse> verifyTotp(String pendingToken, String code) async {
-    final response = await _dio.post(Endpoints.mobileVerifyTotp, data: {
-      'pendingToken': pendingToken,
-      'code': code,
-    });
+    final response = await _dio.post(
+      Endpoints.mobileVerifyTotp,
+      data: {'pendingToken': pendingToken, 'code': code},
+    );
     final body = response.data as Map<String, dynamic>;
     final payload = body['payload'] as Map<String, dynamic>?;
-    if (payload == null) throw body['errorMessage'] ?? '2FA verification failed';
+    if (payload == null) throw _failure(body);
 
     final auth = AuthResponse.fromJson(payload);
     if (auth.accessToken != null) await _tokens.saveSession(payload);
@@ -82,9 +77,20 @@ class AuthService {
     try {
       final refreshToken = await _tokens.readRefreshToken();
       if (refreshToken != null) {
-        await _dio.post(Endpoints.mobileLogout, data: {'refreshToken': refreshToken});
+        await _dio.post(
+          Endpoints.mobileLogout,
+          data: {'refreshToken': refreshToken},
+        );
       }
     } catch (_) {}
     await _tokens.clear();
+  }
+
+  /// A 2xx body without the expected payload: keep the backend message if any.
+  static AppException _failure(Map<String, dynamic> body) {
+    final message = body['errorMessage']?.toString();
+    return message == null || message.isEmpty
+        ? const UnknownException()
+        : ValidationException(message);
   }
 }

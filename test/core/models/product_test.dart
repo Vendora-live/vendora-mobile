@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vendora_mobile/core/models/category.dart';
+import 'package:vendora_mobile/core/api/endpoints.dart';
 import 'package:vendora_mobile/core/models/product.dart';
+import 'package:vendora_mobile/core/utils/image_url.dart';
 
 // Shaped exactly like backend DtoProduct / DtoProductImage / DtoCategory.
 const _productJson = {
@@ -11,8 +13,18 @@ const _productJson = {
   'description': 'Desk lamp',
   'primaryImageUrl': 'https://cdn.test/a.jpg',
   'images': [
-    {'id': 1, 'imageUrl': 'https://cdn.test/a.jpg', 'displayOrder': 0, 'isPrimary': false},
-    {'id': 2, 'imageUrl': 'https://cdn.test/b.jpg', 'displayOrder': 1, 'isPrimary': true},
+    {
+      'id': 1,
+      'imageUrl': 'https://cdn.test/a.jpg',
+      'displayOrder': 0,
+      'isPrimary': false,
+    },
+    {
+      'id': 2,
+      'imageUrl': 'https://cdn.test/b.jpg',
+      'displayOrder': 1,
+      'isPrimary': true,
+    },
   ],
   'sku': 'LMP-1',
   'unitPrice': 49.9,
@@ -40,6 +52,42 @@ void main() {
     test('primaryImageUrl prefers the primary image', () {
       final p = Product.fromJson(Map<String, dynamic>.from(_productJson));
       expect(p.primaryImageUrl, 'https://cdn.test/b.jpg');
+    });
+
+    test('ProductImage resolves every backend url shape', () {
+      ProductImage img(String url) =>
+          ProductImage.fromJson({'id': 1, 'imageUrl': url, 'isPrimary': true});
+
+      expect(
+        img('/uploads/a.jpg').image,
+        NetworkImageSource('${Endpoints.baseUrl}/uploads/a.jpg'),
+      );
+      expect(
+        img('a.jpg').image,
+        NetworkImageSource('${Endpoints.baseUrl}/uploads/a.jpg'),
+      );
+      expect(img('a.jpg').imageUrl, '${Endpoints.baseUrl}/uploads/a.jpg');
+      expect(
+        img('categories/cat-apparel.jfif').image,
+        const AssetImageSource('assets/images/categories/cat-apparel.jfif'),
+      );
+      expect(img('categories/cat-apparel.jfif').imageUrl, '');
+      expect(img('https://cdn.test/a.jpg').imageUrl, 'https://cdn.test/a.jpg');
+    });
+
+    test('primaryImage follows the primary image, none when no images', () {
+      final p = Product.fromJson(Map<String, dynamic>.from(_productJson));
+      expect(
+        p.primaryImage,
+        const NetworkImageSource('https://cdn.test/b.jpg'),
+      );
+      final empty = Product.fromJson({
+        'id': 1,
+        'name': 'X',
+        'unitPrice': 1,
+        'stockQuantity': 1,
+      });
+      expect(empty.primaryImage, isA<NoImageSource>());
     });
 
     test('integer unitPrice and absent optional fields do not throw', () {

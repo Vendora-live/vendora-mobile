@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 
 class AppColors {
   // Individual portal accent — matches web --ind-accent
-  static const Color primary      = Color(0xFF4F46E5);
-  static const Color primaryLight = Color(0xFFEEF2FF);
+  static const Color primary      = Color(0xFF0F766E);
+  static const Color primaryLight = Color(0xFFE3F4F1);
 
   // Corporate portal accent — matches web --corp-accent
   static const Color corpAccent   = Color(0xFFD97706);

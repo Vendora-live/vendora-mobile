@@ -1,69 +1,69 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/vendora_tokens.dart';
+import 'app_button.dart';
 
 void showLoginRequired(BuildContext context) {
   showModalBottomSheet(
     context: context,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-    ),
     builder: (ctx) {
+      final t = ctx.tokens;
+      final tt = Theme.of(ctx).textTheme;
       final bottom = MediaQuery.of(ctx).padding.bottom;
       return Padding(
-        padding: EdgeInsets.fromLTRB(24, 16, 24, bottom + 24),
+        padding: EdgeInsets.fromLTRB(
+          VendoraTokens.s24,
+          VendoraTokens.s16,
+          VendoraTokens.s24,
+          bottom + VendoraTokens.s24,
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              width: 36,
-              height: 4,
-              decoration: BoxDecoration(
-                color: AppColors.textMuted,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-            const SizedBox(height: 24),
-            Container(
               width: 64,
               height: 64,
               decoration: BoxDecoration(
-                color: AppColors.primaryLight,
-                borderRadius: BorderRadius.circular(20),
+                color: t.soft,
+                borderRadius: BorderRadius.circular(t.radiusSheet),
               ),
-              child: const Icon(Icons.lock_outline_rounded,
-                  size: 32, color: AppColors.primary),
+              child: Icon(
+                Icons.lock_outline_rounded,
+                size: 32,
+                color: t.softFg,
+              ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: VendoraTokens.s16),
             Text(
               'auth.loginRequired'.tr(),
-              style: const TextStyle(
-                  fontSize: 18, fontWeight: FontWeight.w700),
+              style: tt.titleLarge!.copyWith(color: t.fg),
               textAlign: TextAlign.center,
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: VendoraTokens.s8),
             Text(
               'auth.loginRequiredSubtitle'.tr(),
-              style: const TextStyle(
-                  color: AppColors.textSecondary, fontSize: 14, height: 1.4),
+              style: tt.bodyMedium!.copyWith(color: t.muted),
               textAlign: TextAlign.center,
             ),
-            const SizedBox(height: 28),
-            ElevatedButton(
+            const SizedBox(height: VendoraTokens.s24),
+            AppButton(
+              label: 'auth.loginButton'.tr(),
+              expanded: true,
               onPressed: () {
                 ctx.pop();
                 context.push('/login');
               },
-              child: Text('auth.loginButton'.tr()),
             ),
-            const SizedBox(height: 12),
-            OutlinedButton(
+            const SizedBox(height: VendoraTokens.s12),
+            AppButton(
+              label: 'auth.registerButton'.tr(),
+              variant: AppButtonVariant.secondary,
+              expanded: true,
               onPressed: () {
                 ctx.pop();
                 context.push('/register');
               },
-              child: Text('auth.registerButton'.tr()),
             ),
           ],
         ),

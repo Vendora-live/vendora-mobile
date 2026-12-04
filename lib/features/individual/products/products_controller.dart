@@ -36,25 +36,33 @@ class ProductListState {
     Object? refreshError,
     bool clearLoadMoreError = false,
     bool clearRefreshError = false,
-  }) =>
-      ProductListState(
-        products: products ?? this.products,
-        nextPage: nextPage ?? this.nextPage,
-        hasMore: hasMore ?? this.hasMore,
-        isLoadingMore: isLoadingMore ?? this.isLoadingMore,
-        loadMoreError:
-            clearLoadMoreError ? null : (loadMoreError ?? this.loadMoreError),
-        isRefreshing: isRefreshing ?? this.isRefreshing,
-        refreshError:
-            clearRefreshError ? null : (refreshError ?? this.refreshError),
-        search: search,
-        categoryId: categoryId,
-      );
+  }) => ProductListState(
+    products: products ?? this.products,
+    nextPage: nextPage ?? this.nextPage,
+    hasMore: hasMore ?? this.hasMore,
+    isLoadingMore: isLoadingMore ?? this.isLoadingMore,
+    loadMoreError: clearLoadMoreError
+        ? null
+        : (loadMoreError ?? this.loadMoreError),
+    isRefreshing: isRefreshing ?? this.isRefreshing,
+    refreshError: clearRefreshError
+        ? null
+        : (refreshError ?? this.refreshError),
+    search: search,
+    categoryId: categoryId,
+  );
 }
 
 final productListProvider =
     AsyncNotifierProvider<ProductListNotifier, ProductListState>(
-        ProductListNotifier.new);
+      ProductListNotifier.new,
+    );
+
+/// Unfiltered instance for the Explore home, so list filters never leak into it.
+final homeProductListProvider =
+    AsyncNotifierProvider<ProductListNotifier, ProductListState>(
+      ProductListNotifier.new,
+    );
 
 class ProductListNotifier extends AsyncNotifier<ProductListState> {
   String _search = '';
@@ -69,9 +77,14 @@ class ProductListNotifier extends AsyncNotifier<ProductListState> {
 
   String get search => _search;
 
-  Future<ProductListState> _fetchFirstPage(String search, int? categoryId) async {
+  Future<ProductListState> _fetchFirstPage(
+    String search,
+    int? categoryId,
+  ) async {
     final gen = ++_generation;
-    final result = await ref.read(productServiceProvider).getProducts(
+    final result = await ref
+        .read(productServiceProvider)
+        .getProducts(
           page: 0,
           search: search.isEmpty ? null : search,
           categoryId: categoryId,
@@ -95,6 +108,15 @@ class ProductListNotifier extends AsyncNotifier<ProductListState> {
     return _reload(v, _categoryId);
   }
 
+  /// Sets both filters with one reload (deep link / category tile entry).
+  Future<void> setFilters({String search = '', int? categoryId}) {
+    final v = search.trim();
+    if (v == _search && categoryId == _categoryId && state.hasValue) {
+      return Future.value();
+    }
+    return _reload(v, categoryId);
+  }
+
   Future<void> selectCategory(int? id) {
     if (id == _categoryId && state.hasValue) return Future.value();
     return _reload(_search, id);
@@ -111,16 +133,20 @@ class ProductListNotifier extends AsyncNotifier<ProductListState> {
     _search = search;
     _categoryId = categoryId;
     final gen = _generation + 1;
-    final next = await AsyncValue.guard(() => _fetchFirstPage(search, categoryId));
+    final next = await AsyncValue.guard(
+      () => _fetchFirstPage(search, categoryId),
+    );
     if (gen != _generation) return; // a newer load superseded this one
     if (next.hasError && prev != null) {
       _search = prev.search;
       _categoryId = prev.categoryId;
-      state = AsyncData(prev.copyWith(
-        isRefreshing: false,
-        isLoadingMore: false,
-        refreshError: next.error,
-      ));
+      state = AsyncData(
+        prev.copyWith(
+          isRefreshing: false,
+          isLoadingMore: false,
+          refreshError: next.error,
+        ),
+      );
     } else {
       state = next;
     }
@@ -130,20 +156,26 @@ class ProductListNotifier extends AsyncNotifier<ProductListState> {
     final cur = state.valueOrNull;
     if (cur == null || cur.isLoadingMore || !cur.hasMore) return;
     final gen = _generation;
-    state = AsyncData(cur.copyWith(isLoadingMore: true, clearLoadMoreError: true));
+    state = AsyncData(
+      cur.copyWith(isLoadingMore: true, clearLoadMoreError: true),
+    );
     try {
-      final result = await ref.read(productServiceProvider).getProducts(
+      final result = await ref
+          .read(productServiceProvider)
+          .getProducts(
             page: cur.nextPage,
             search: cur.search.isEmpty ? null : cur.search,
             categoryId: cur.categoryId,
           );
       if (gen != _generation) return;
-      state = AsyncData(cur.copyWith(
-        products: [...cur.products, ...result.content],
-        nextPage: cur.nextPage + 1,
-        hasMore: cur.nextPage + 1 < result.totalPages,
-        isLoadingMore: false,
-      ));
+      state = AsyncData(
+        cur.copyWith(
+          products: [...cur.products, ...result.content],
+          nextPage: cur.nextPage + 1,
+          hasMore: cur.nextPage + 1 < result.totalPages,
+          isLoadingMore: false,
+        ),
+      );
     } catch (e) {
       if (gen != _generation) return;
       state = AsyncData(cur.copyWith(isLoadingMore: false, loadMoreError: e));
@@ -166,7 +198,8 @@ final categoriesProvider = FutureProvider<List<Category>>((ref) async {
 
 final productDetailProvider =
     AsyncNotifierProvider.family<ProductDetailNotifier, Product, int>(
-        ProductDetailNotifier.new);
+      ProductDetailNotifier.new,
+    );
 
 class ProductDetailNotifier extends FamilyAsyncNotifier<Product, int> {
   @override

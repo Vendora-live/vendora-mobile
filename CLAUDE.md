@@ -39,7 +39,11 @@ features/shared      providers (auth, cart), widgets (login_prompt)
 - All paths live in `lib/core/api/endpoints.dart`. Every service method has a test in `test/core/services/*_service_test.dart` (http_mock_adapter) locking method + path + query/body, and every model a `fromJson` test with a fixture shaped exactly like the backend DTO.
 
 ## Known gotchas (fix list in ../PLAN.md)
+- Design system: `design-system/vendora/MASTER.md` + `lib/core/theme/vendora_tokens.dart` (`context.tokens`). No `Colors.*`, `Color(0x…)`, `fontSize:`, `BorderRadius.circular(<n>)` or `AppColors.*` under `lib/features`; reuse `lib/features/shared/widgets/`.
+- Images: always `resolveImageUrl` (lib/core/utils/image_url.dart) → `AppImage`. Backend sends `categories/x.jfif` (bundled asset), bare filenames (`/uploads/<name>`) or `/uploads/...`.
+- Widget/golden tests must pump under `AppTheme.light`/`dark` (shared widgets need `VendoraTokens`); goldens are alchemist CI mode (`test/flutter_test_config.dart`).
+- Services must throw `AppException`s or let `DioException` propagate — never plain strings (screens map via `AppException.from`).
+- Shell hides the floating nav on `/individual/products/:id`, `/individual/orders/:id`, `/individual/checkout` (they have their own bottom bar).
 - Android: `MainActivity` must extend `FlutterFragmentActivity` and use an AppCompat/MaterialComponents theme for flutter_stripe.
-- Checkout doesn't send `addressId` yet (backend requires it → order create 400).
 - Backend `GET /api/products` ignores `search` / `categoryId` / `storeId`.
 - `.env*` files are gitignored and hold `BASE_URL` / `STRIPE_KEY` — never print or commit them.

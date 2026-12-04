@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/api/app_exception.dart';
 import '../../../core/models/address.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/vendora_tokens.dart';
+import '../../shared/widgets/app_button.dart';
+import '../../shared/widgets/app_text_field.dart';
 import 'addresses_controller.dart';
 
 /// Opens the add/edit address form. Returns the saved [Address], or null if
@@ -11,13 +13,18 @@ import 'addresses_controller.dart';
 Future<Address?> showAddressFormSheet(
   BuildContext context, {
   Address? existing,
-}) {
-  return showModalBottomSheet<Address>(
+}) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final saved = await showModalBottomSheet<Address>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
     builder: (_) => AddressFormSheet(existing: existing),
   );
+  if (saved != null) {
+    messenger.showSnackBar(SnackBar(content: Text('addresses.saved'.tr())));
+  }
+  return saved;
 }
 
 class AddressFormSheet extends ConsumerStatefulWidget {
@@ -30,7 +37,6 @@ class AddressFormSheet extends ConsumerStatefulWidget {
 }
 
 class _AddressFormSheetState extends ConsumerState<AddressFormSheet> {
-  final _formKey = GlobalKey<FormState>();
   late final _city = TextEditingController(text: widget.existing?.city);
   late final _district = TextEditingController(text: widget.existing?.district);
   late final _full = TextEditingController(text: widget.existing?.fullAddress);
@@ -39,6 +45,7 @@ class _AddressFormSheetState extends ConsumerState<AddressFormSheet> {
 
   bool _saving = false;
   String? _error;
+  final Set<TextEditingController> _invalid = {};
 
   @override
   void dispose() {
@@ -48,11 +55,19 @@ class _AddressFormSheetState extends ConsumerState<AddressFormSheet> {
     super.dispose();
   }
 
-  String? _required(String? v) =>
-      v == null || v.trim().isEmpty ? 'addresses.required'.tr() : null;
-
   Future<void> _save() async {
-    if (!_formKey.currentState!.validate()) return;
+    final empty = {
+      for (final c in [_city, _district, _full, _phone, _zip])
+        if (c.text.trim().isEmpty) c,
+    };
+    if (empty.isNotEmpty) {
+      setState(
+        () => _invalid
+          ..clear()
+          ..addAll(empty),
+      );
+      return;
+    }
     setState(() {
       _saving = true;
       _error = null;
@@ -94,24 +109,22 @@ class _AddressFormSheetState extends ConsumerState<AddressFormSheet> {
     Key key,
     TextEditingController c,
     String labelKey, {
-    bool required = true,
     TextInputType? type,
     TextInputAction action = TextInputAction.next,
-    int maxLines = 1,
   }) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
-      child: TextFormField(
+      padding: const EdgeInsets.only(bottom: VendoraTokens.s12),
+      child: AppTextField(
         key: key,
         controller: c,
+        label: '${labelKey.tr()} *',
         keyboardType: type,
         textInputAction: action,
-        maxLines: maxLines,
         enabled: !_saving,
-        decoration: InputDecoration(
-          labelText: labelKey.tr() + (required ? ' *' : ''),
-        ),
-        validator: required ? _required : null,
+        errorText: _invalid.contains(c) ? 'addresses.required'.tr() : null,
+        onChanged: (_) {
+          if (_invalid.contains(c)) setState(() => _invalid.remove(c));
+        },
       ),
     );
   }
@@ -121,83 +134,65 @@ class _AddressFormSheetState extends ConsumerState<AddressFormSheet> {
     final editing = widget.existing != null;
     return Padding(
       padding: EdgeInsets.fromLTRB(
-        20,
-        20,
-        20,
-        20 + MediaQuery.of(context).viewInsets.bottom,
+        VendoraTokens.s20,
+        VendoraTokens.s8,
+        VendoraTokens.s20,
+        VendoraTokens.s20 + MediaQuery.of(context).viewInsets.bottom,
       ),
       child: SingleChildScrollView(
-        child: Form(
-          key: _formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                (editing ? 'addresses.edit' : 'addresses.add').tr(),
-                style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              (editing ? 'addresses.edit' : 'addresses.add').tr(),
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            const SizedBox(height: VendoraTokens.s16),
+            if (_error != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: VendoraTokens.s12),
+                child: Text(
+                  _error!,
+                  style: Theme.of(
+                    context,
+                  ).textTheme.bodySmall!.copyWith(color: context.tokens.error),
                 ),
               ),
-              const SizedBox(height: 16),
-              if (_error != null)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 14),
-                  child: Text(
-                    _error!,
-                    style: const TextStyle(
-                      color: AppColors.error,
-                      fontSize: 13,
-                    ),
-                  ),
-                ),
-              _field(const Key('address-city'), _city, 'addresses.city'),
-              _field(
-                const Key('address-district'),
-                _district,
-                'addresses.district',
-              ),
-              _field(
-                const Key('address-full'),
-                _full,
-                'addresses.fullAddress',
-                maxLines: 2,
-                type: TextInputType.streetAddress,
-              ),
-              _field(
-                const Key('address-phone'),
-                _phone,
-                'addresses.phone',
-                type: TextInputType.phone,
-              ),
-              _field(
-                const Key('address-zip'),
-                _zip,
-                'addresses.zipCode',
-                type: TextInputType.number,
-                action: TextInputAction.done,
-              ),
-              const SizedBox(height: 4),
-              FilledButton(
-                key: const Key('address-save'),
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(48),
-                ),
-                onPressed: _saving ? null : _save,
-                child: _saving
-                    ? const SizedBox(
-                        height: 20,
-                        width: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white,
-                        ),
-                      )
-                    : Text('addresses.save'.tr()),
-              ),
-            ],
-          ),
+            _field(const Key('address-city'), _city, 'addresses.city'),
+            _field(
+              const Key('address-district'),
+              _district,
+              'addresses.district',
+            ),
+            _field(
+              const Key('address-full'),
+              _full,
+              'addresses.fullAddress',
+              type: TextInputType.streetAddress,
+            ),
+            _field(
+              const Key('address-phone'),
+              _phone,
+              'addresses.phone',
+              type: TextInputType.phone,
+            ),
+            _field(
+              const Key('address-zip'),
+              _zip,
+              'addresses.zipCode',
+              type: TextInputType.number,
+              action: TextInputAction.done,
+            ),
+            const SizedBox(height: VendoraTokens.s4),
+            AppButton(
+              key: const Key('address-save'),
+              expanded: true,
+              label: 'addresses.save'.tr(),
+              loading: _saving,
+              onPressed: _save,
+            ),
+          ],
         ),
       ),
     );

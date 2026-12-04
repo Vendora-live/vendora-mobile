@@ -27,7 +27,9 @@
       "subtitle": "Kimlik doğrulama uygulamanızdaki 6 haneli kodu girin",
       "verify": "Doğrula",
       "back": "Girişe Dön",
-      "invalidCode": "Lütfen geçerli 6 haneli bir kod girin"
+      "invalidCode": "Lütfen geçerli 6 haneli bir kod girin",
+      "title": "İki adımlı doğrulama",
+      "code": "Doğrulama kodu"
     },
     "backToLogin": "Girişe Dön",
     "loginRequired": "Giriş Gerekli",
@@ -38,7 +40,12 @@
       "send": "Sıfırlama Bağlantısı Gönder",
       "sent": "E-postanızı kontrol edin! Şifre sıfırlama bağlantısı gönderdik.",
       "error": "E-posta gönderilemedi. Lütfen tekrar deneyin."
-    }
+    },
+    "subtitle": "Hesabınıza giriş yapın",
+    "or": "veya",
+    "invalidCredentials": "E-posta veya şifre hatalı.",
+    "showPassword": "Şifreyi göster",
+    "hidePassword": "Şifreyi gizle"
   },
   "products": {
     "title": "Ürünler",
@@ -49,7 +56,10 @@
     "inStock": "Stokta {} adet",
     "description": "Açıklama",
     "rating": "Değerlendirme",
-    "all": "Tümü"
+    "all": "Tümü",
+    "clearSearch": "Aramayı temizle",
+    "price": "Fiyat",
+    "quantity": "Adet"
   },
   "cart": {
     "title": "Sepetim",
@@ -65,7 +75,12 @@
     "clearTitle": "Sepeti Temizle",
     "clearConfirm": "Sepetteki tüm ürünler kaldırılsın mı?",
     "emptyTitle": "Sepetiniz boş",
-    "delete": "Sil"
+    "delete": "Sil",
+    "increase": "Adedi artır",
+    "decrease": "Adedi azalt",
+    "pay": "Ödemeye geç",
+    "itemCount": "{} ürün",
+    "cleared": "Sepet temizlendi"
   },
   "checkout": {
     "title": "Ödeme",
@@ -75,7 +90,8 @@
     "success": "Siparişiniz başarıyla verildi!",
     "noAddress": "Devam etmek için bir teslimat adresi ekleyin.",
     "addAddress": "Adres ekle",
-    "paymentFailed": "Ödeme başarısız. Sipariş sayfasından tekrar deneyebilirsiniz."
+    "paymentFailed": "Ödeme başarısız. Sipariş sayfasından tekrar deneyebilirsiniz.",
+    "successTitle": "Ödeme başarılı"
   },
   "orders": {
     "title": "Siparişlerim",
@@ -98,14 +114,28 @@
       "REFUNDED": "İade Edildi",
       "CANCELLED": "İptal Edildi"
     },
-    "payNow": "Şimdi öde"
+    "payNow": "Şimdi öde",
+    "orderNumber": "Sipariş #{}",
+    "subOrderNumber": "Alt sipariş #{}",
+    "itemOne": "{} ürün",
+    "itemOther": "{} ürün",
+    "noOrdersHint": "Sipariş verdiğinizde siparişleriniz burada görünür."
   },
   "profile": {
     "title": "Profil",
     "myOrders": "Siparişlerim",
     "myCart": "Sepetim",
     "logout": "Çıkış Yap",
-    "logoutConfirm": "Çıkış yapmak istediğinizden emin misiniz?"
+    "logoutConfirm": "Çıkış yapmak istediğinizden emin misiniz?",
+    "shopping": "Alışverişim",
+    "settings": "Ayarlar",
+    "language": "Dil",
+    "theme": "Tema",
+    "langEnglish": "English",
+    "langTurkish": "Türkçe",
+    "themeSystem": "Sistem",
+    "themeLight": "Açık",
+    "themeDark": "Koyu"
   },
   "errors": {
     "network": "İnternet bağlantısı yok. Bağlantınızı kontrol edip tekrar deneyin.",
@@ -125,7 +155,8 @@
     "save": "Kaydet",
     "cancel": "İptal",
     "back": "Geri",
-    "confirm": "Onayla"
+    "confirm": "Onayla",
+    "addToCart": "Sepete ekle"
   },
   "addresses": {
     "title": "Adreslerim",
@@ -141,6 +172,27 @@
     "save": "Kaydet",
     "delete": "Sil",
     "deleteTitle": "Adres silinsin mi?",
-    "deleteConfirm": "Bu adres kaldırılacak."
+    "deleteConfirm": "Bu adres kaldırılacak.",
+    "saved": "Adres kaydedildi"
+  },
+  "home": {
+    "hello": "Merhaba",
+    "helloNamed": "Merhaba {name}",
+    "title": "Bugün ne arıyorsun?",
+    "promoTitle": "Bugünün seçkilerini keşfet",
+    "promoSubtitle": "Mağazalarımızdan yeni ürünler",
+    "newArrivals": "Yeni eklenenler",
+    "forYou": "Senin için",
+    "promo2Title": "Birçok mağaza, tek sepet",
+    "promo2Subtitle": "Tek ödemeyle farklı mağazalardan alışveriş yap",
+    "promo3Title": "Güvenli ödeme",
+    "promo3Subtitle": "Kart ödemeleri Stripe ile korunur",
+    "featured": "Öne çıkan"
+  },
+  "nav": {
+    "explore": "Keşfet",
+    "cart": "Sepet",
+    "orders": "Siparişler",
+    "account": "Hesabım"
   }
 }

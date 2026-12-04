@@ -8,10 +8,16 @@ import '../../../core/api/app_exception.dart';
 import '../../../core/models/address.dart';
 import '../../../core/models/order.dart';
 import '../../../core/services/order_service.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/vendora_tokens.dart';
 import '../../shared/providers/cart_provider.dart';
 import '../orders/orders_controller.dart';
+import '../../shared/widgets/app_button.dart';
+import '../../shared/widgets/bottom_action_bar.dart';
 import '../../shared/widgets/error_retry_view.dart';
+import '../../shared/widgets/payment_success.dart';
+import '../../shared/widgets/pressable.dart';
+import '../../shared/widgets/price_text.dart';
+import '../../shared/widgets/skeleton.dart';
 import '../addresses/address_form_sheet.dart';
 import '../addresses/addresses_controller.dart';
 import 'stripe_payment.dart';
@@ -62,8 +68,10 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       final clientSecret = await orderService.createPaymentIntent(order.id);
       await ref.read(stripePaymentProvider)(clientSecret);
 
-      // 4 - Success
+      // 4 - Success: short animated confirmation, then on to the orders
       if (mounted) {
+        await showPaymentSuccess(context);
+        if (!mounted) return;
         context.go('/individual/orders');
         ScaffoldMessenger.of(
           context,
@@ -98,6 +106,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     List<Address> list,
     Address? selected,
   ) {
+    final t = context.tokens;
     if (async.hasError && list.isEmpty) {
       return ErrorRetryView(
         error: async.error!,
@@ -105,22 +114,31 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       );
     }
     if (async.isLoading && list.isEmpty) {
-      return const Center(child: CircularProgressIndicator());
+      return Column(
+        children: [
+          for (var i = 0; i < 2; i++) ...[
+            const Skeleton(shape: SkeletonShape.box, height: 64),
+            const SizedBox(height: VendoraTokens.s8),
+          ],
+        ],
+      );
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (list.isEmpty)
           Padding(
-            padding: const EdgeInsets.only(bottom: 12),
+            padding: const EdgeInsets.only(bottom: VendoraTokens.s12),
             child: Text(
               'checkout.noAddress'.tr(),
-              style: const TextStyle(color: AppColors.textSecondary),
+              style: Theme.of(
+                context,
+              ).textTheme.bodyMedium!.copyWith(color: t.muted),
             ),
           ),
         for (final a in list)
           Padding(
-            padding: const EdgeInsets.only(bottom: 8),
+            padding: const EdgeInsets.only(bottom: VendoraTokens.s8),
             child: _AddressOption(
               address: a,
               selected: a.id == selected?.id,
@@ -129,14 +147,13 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                   : () => setState(() => _selectedId = a.id),
             ),
           ),
-        OutlinedButton.icon(
+        AppButton(
           key: const Key('checkout-add-address'),
-          style: OutlinedButton.styleFrom(
-            minimumSize: const Size.fromHeight(48),
-          ),
+          variant: AppButtonVariant.secondary,
+          expanded: true,
+          icon: Icons.add_location_alt_outlined,
+          label: 'checkout.addAddress'.tr(),
           onPressed: _isProcessing ? null : _addAddress,
-          icon: const Icon(Icons.add_location_alt_outlined),
-          label: Text('checkout.addAddress'.tr()),
         ),
       ],
     );
@@ -144,6 +161,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final t = context.tokens;
+    final tt = Theme.of(context).textTheme;
     final cart = ref.watch(cartProvider).valueOrNull;
     final addresses = ref.watch(addressesProvider);
     final list = addresses.valueOrNull ?? const <Address>[];
@@ -154,127 +173,90 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         title: Text('checkout.title'.tr()),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
+          tooltip: 'common.back'.tr(),
           onPressed: () => context.pop(),
         ),
       ),
+      bottomNavigationBar: BottomActionBar(
+        key: const Key('checkout-pay'),
+        label: 'cart.total'.tr(),
+        price: cart?.effectiveTotal ?? 0,
+        ctaLabel: 'checkout.payNow'.tr(),
+        loading: _isProcessing,
+        onCta: _isProcessing || selected == null
+            ? null
+            : () => _pay(selected.id),
+      ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(VendoraTokens.screenPadding),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (_error != null)
               Container(
                 width: double.infinity,
-                margin: const EdgeInsets.only(bottom: 16),
-                padding: const EdgeInsets.all(14),
+                margin: const EdgeInsets.only(bottom: VendoraTokens.s16),
+                padding: const EdgeInsets.all(VendoraTokens.s12),
                 decoration: BoxDecoration(
-                  color: AppColors.error.withValues(alpha: 0.08),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(
-                    color: AppColors.error.withValues(alpha: 0.25),
-                  ),
+                  color: t.error.withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(t.radiusCard),
+                  border: Border.all(color: t.error.withValues(alpha: 0.25)),
                 ),
                 child: Row(
                   children: [
-                    const Icon(
-                      Icons.error_outline_rounded,
-                      color: AppColors.error,
-                      size: 18,
-                    ),
-                    const SizedBox(width: 10),
+                    Icon(Icons.error_outline_rounded, color: t.error, size: 18),
+                    const SizedBox(width: VendoraTokens.s10),
                     Expanded(
                       child: Text(
                         _error!,
-                        style: const TextStyle(
-                          color: AppColors.error,
-                          fontSize: 13,
-                        ),
+                        style: tt.bodySmall!.copyWith(color: t.error),
                       ),
                     ),
                   ],
                 ),
               ),
 
-            // Order Summary
-            Text(
-              'checkout.orderSummary'.tr(),
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-            ),
-            const SizedBox(height: 12),
-            if (cart != null) ...[
-              ...cart.items.map(
-                (item) => Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          '${item.productName} x${item.quantity}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+            // Order summary
+            Text('checkout.orderSummary'.tr(), style: tt.titleMedium),
+            const SizedBox(height: VendoraTokens.s12),
+            if (cart != null)
+              Container(
+                padding: const EdgeInsets.all(VendoraTokens.s12),
+                decoration: BoxDecoration(
+                  color: t.card,
+                  borderRadius: BorderRadius.circular(t.radiusCard),
+                  boxShadow: t.cardShadow,
+                ),
+                child: Column(
+                  children: [
+                    for (final item in cart.items)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          vertical: VendoraTokens.s4,
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                '${item.productName} x${item.quantity}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: tt.bodyMedium!.copyWith(color: t.fg),
+                              ),
+                            ),
+                            PriceText(item.subtotal, size: PriceSize.small),
+                          ],
                         ),
                       ),
-                      Text(
-                        '₺${item.subtotal.toStringAsFixed(2)}',
-                        style: const TextStyle(fontWeight: FontWeight.w500),
-                      ),
-                    ],
-                  ),
+                  ],
                 ),
               ),
-              const Divider(height: 24),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'cart.total'.tr(),
-                    style: const TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                  Text(
-                    '₺${cart.effectiveTotal.toStringAsFixed(2)}',
-                    style: const TextStyle(
-                      color: AppColors.primary,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 18,
-                    ),
-                  ),
-                ],
-              ),
-            ],
-            const SizedBox(height: 28),
+            const SizedBox(height: VendoraTokens.s24),
 
             // Delivery address
-            Text(
-              'checkout.deliveryAddress'.tr(),
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-            ),
-            const SizedBox(height: 12),
+            Text('checkout.deliveryAddress'.tr(), style: tt.titleMedium),
+            const SizedBox(height: VendoraTokens.s12),
             _buildAddresses(addresses, list, selected),
-            const SizedBox(height: 32),
-
-            ElevatedButton(
-              key: const Key('checkout-pay'),
-              onPressed: _isProcessing || selected == null
-                  ? null
-                  : () => _pay(selected.id),
-              child: _isProcessing
-                  ? const SizedBox(
-                      height: 20,
-                      width: 20,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Colors.white,
-                      ),
-                    )
-                  : Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(Icons.lock_outline, size: 18),
-                        const SizedBox(width: 8),
-                        Text('checkout.payNow'.tr()),
-                      ],
-                    ),
-            ),
           ],
         ),
       ),
@@ -295,51 +277,60 @@ class _AddressOption extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = context.tokens;
+    final tt = Theme.of(context).textTheme;
     return Semantics(
       selected: selected,
       button: true,
-      child: InkWell(
-        key: Key('address-option-${address.id}'),
-        borderRadius: BorderRadius.circular(12),
-        onTap: onTap,
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 56),
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: selected
-                  ? AppColors.primary
-                  : Theme.of(context).dividerColor,
-              width: selected ? 2 : 1,
-            ),
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '${address.district}, ${address.city}',
-                      style: const TextStyle(fontWeight: FontWeight.w600),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      address.fullAddress,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
-                ),
+      child: Pressable(
+        enabled: onTap != null,
+        child: Material(
+          color: selected ? t.soft : t.card,
+          borderRadius: BorderRadius.circular(t.radiusCard),
+          child: InkWell(
+            key: Key('address-option-${address.id}'),
+            borderRadius: BorderRadius.circular(t.radiusCard),
+            onTap: onTap,
+            child: Container(
+              constraints: BoxConstraints(minHeight: t.minTouch),
+              padding: const EdgeInsets.all(VendoraTokens.s12),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(t.radiusCard),
+                // Selected keeps a visible ring; others use the card shadow.
+                border: selected
+                    ? Border.all(color: t.primary, width: 2)
+                    : null,
+                boxShadow: selected ? null : t.cardShadow,
               ),
-              if (selected)
-                Icon(
-                  Icons.check_circle,
-                  key: Key('address-selected-${address.id}'),
-                  color: AppColors.primary,
-                ),
-            ],
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '${address.district}, ${address.city}',
+                          style: tt.titleSmall!.copyWith(color: t.fg),
+                        ),
+                        const SizedBox(height: VendoraTokens.s4),
+                        Text(
+                          address.fullAddress,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: tt.bodySmall!.copyWith(color: t.muted),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (selected)
+                    Icon(
+                      Icons.check_circle,
+                      key: Key('address-selected-${address.id}'),
+                      color: t.primary,
+                    ),
+                ],
+              ),
+            ),
           ),
         ),
       ),

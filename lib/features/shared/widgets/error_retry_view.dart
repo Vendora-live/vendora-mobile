@@ -1,7 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import '../../../core/api/app_exception.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/vendora_tokens.dart';
 
 /// Centered error state: icon + translated message + retry button.
 /// Never renders the raw error; unknown errors map to `errors.unknown`.
@@ -13,6 +13,14 @@ class ErrorRetryView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    // Falls back so the view also works under a bare MaterialApp.
+    final t =
+        theme.extension<VendoraTokens>() ??
+        (theme.brightness == Brightness.dark
+            ? VendoraTokens.dark
+            : VendoraTokens.light);
+    final tt = Theme.of(context).textTheme;
     final e = AppException.from(error);
     final message = e is ValidationException && e.message != null
         ? e.message!
@@ -25,21 +33,21 @@ class ErrorRetryView extends StatelessWidget {
 
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(VendoraTokens.s24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 48, color: AppColors.error),
-            const SizedBox(height: 16),
+            ExcludeSemantics(child: Icon(icon, size: 48, color: t.error)),
+            const SizedBox(height: VendoraTokens.s16),
             Text(
               message,
               textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodyMedium,
+              style: tt.bodyMedium!.copyWith(color: t.fg),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: VendoraTokens.s16),
             FilledButton.icon(
               style: FilledButton.styleFrom(
-                minimumSize: const Size(48, 48),
+                minimumSize: Size(t.minTouch, t.minTouch),
               ),
               onPressed: onRetry,
               icon: const Icon(Icons.refresh_rounded),

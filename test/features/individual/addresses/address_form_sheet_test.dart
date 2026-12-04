@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:vendora_mobile/core/models/address.dart';
 import 'package:vendora_mobile/core/services/address_service.dart';
+import 'package:vendora_mobile/core/theme/app_theme.dart';
 import 'package:vendora_mobile/features/individual/addresses/address_form_sheet.dart';
 
 import '../../../support/signed_in.dart';
@@ -11,8 +12,16 @@ import '../../../support/signed_in.dart';
 class MockAddressService extends Mock implements AddressService {}
 
 void main() {
-  setUpAll(() => registerFallbackValue(const AddressInput(
-      city: '', district: '', fullAddress: '', phoneNumber: '')));
+  setUpAll(
+    () => registerFallbackValue(
+      const AddressInput(
+        city: '',
+        district: '',
+        fullAddress: '',
+        phoneNumber: '',
+      ),
+    ),
+  );
 
   testWidgets('empty required fields block saving and show errors', (t) async {
     final service = MockAddressService();
@@ -24,6 +33,7 @@ void main() {
           addressServiceProvider.overrideWithValue(service),
         ],
         child: MaterialApp(
+          theme: AppTheme.light,
           home: Builder(
             builder: (context) => Scaffold(
               body: TextButton(
@@ -57,6 +67,7 @@ void main() {
           addressServiceProvider.overrideWithValue(service),
         ],
         child: MaterialApp(
+          theme: AppTheme.light,
           home: Builder(
             builder: (context) => Scaffold(
               body: TextButton(

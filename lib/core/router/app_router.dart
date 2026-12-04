@@ -6,6 +6,7 @@ import '../../features/auth/register_screen.dart';
 import '../../features/individual/addresses/addresses_screen.dart';
 import '../../features/individual/cart/cart_screen.dart';
 import '../../features/individual/checkout/checkout_screen.dart';
+import '../../features/individual/home/home_screen.dart';
 import '../../features/individual/orders/order_detail_screen.dart';
 import '../../features/individual/orders/orders_screen.dart';
 import '../../features/individual/products/product_detail_screen.dart';
@@ -13,10 +14,11 @@ import '../../features/individual/products/products_screen.dart';
 import '../../features/individual/profile/profile_screen.dart';
 import '../../features/individual/shell/individual_shell.dart';
 import '../../features/shared/providers/auth_provider.dart';
+import 'fade_through_page.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final router = GoRouter(
-    initialLocation: '/individual/products',
+    initialLocation: '/individual/home',
     redirect: (context, state) {
       // Init tamamlanmadan yönlendirme yapma — mevcut sayfada kal.
       final asyncInit = ref.read(authInitProvider);
@@ -25,19 +27,19 @@ final routerProvider = Provider<GoRouter>((ref) {
       final user = ref.read(authProvider);
       final isLoggedIn = user != null;
       final loc = state.matchedLocation;
-      final isAuthRoute = loc == '/login' || loc == '/register' || loc == '/forgot-password';
-      final isPublicRoute = loc == '/individual/products' ||
+      final isAuthRoute =
+          loc == '/login' || loc == '/register' || loc == '/forgot-password';
+      final isPublicRoute =
+          loc == '/individual/home' ||
+          loc == '/individual/products' ||
           loc.startsWith('/individual/products/');
 
       if (!isLoggedIn && !isAuthRoute && !isPublicRoute) return '/login';
-      if (isLoggedIn && isAuthRoute) return '/individual/products';
+      if (isLoggedIn && isAuthRoute) return '/individual/home';
       return null;
     },
     routes: [
-      GoRoute(
-        path: '/login',
-        builder: (context, state) => const LoginScreen(),
-      ),
+      GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
       GoRoute(
         path: '/register',
         builder: (context, state) => const RegisterScreen(),
@@ -50,20 +52,35 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state, child) => IndividualShell(child: child),
         routes: [
           GoRoute(
-            path: '/individual/products',
+            path: '/individual/home',
             pageBuilder: (context, state) =>
-                const NoTransitionPage(child: ProductsScreen()),
+                fadeThroughPage(key: state.pageKey, child: const HomeScreen()),
+          ),
+          GoRoute(
+            path: '/individual/products',
+            pageBuilder: (context, state) {
+              final q = state.uri.queryParameters;
+              return fadeThroughPage(
+                key: state.pageKey,
+                child: ProductsScreen(
+                  categoryId: int.tryParse(q['categoryId'] ?? ''),
+                  search: q['search'],
+                  autofocus: q['focus'] == 'true',
+                ),
+              );
+            },
           ),
           GoRoute(
             path: '/individual/products/:id',
             builder: (context, state) => ProductDetailScreen(
               productId: int.parse(state.pathParameters['id']!),
+              heroTag: state.extra as String?,
             ),
           ),
           GoRoute(
             path: '/individual/cart',
             pageBuilder: (context, state) =>
-                const NoTransitionPage(child: CartScreen()),
+                fadeThroughPage(key: state.pageKey, child: const CartScreen()),
           ),
           GoRoute(
             path: '/individual/checkout',
@@ -71,14 +88,20 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: '/individual/orders',
-            pageBuilder: (context, state) =>
-                const NoTransitionPage(child: OrdersScreen()),
-          ),
-          GoRoute(
-            path: '/individual/orders/:id',
-            builder: (context, state) => OrderDetailScreen(
-              orderId: int.parse(state.pathParameters['id']!),
+            pageBuilder: (context, state) => fadeThroughPage(
+              key: state.pageKey,
+              child: const OrdersScreen(),
             ),
+            // Nested so `go('/individual/orders/<id>')` keeps the list below
+            // the detail (back works after checkout's cancelled-payment jump).
+            routes: [
+              GoRoute(
+                path: ':id',
+                builder: (context, state) => OrderDetailScreen(
+                  orderId: int.parse(state.pathParameters['id']!),
+                ),
+              ),
+            ],
           ),
           GoRoute(
             path: '/individual/addresses',
@@ -86,8 +109,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: '/individual/profile',
-            pageBuilder: (context, state) =>
-                const NoTransitionPage(child: ProfileScreen()),
+            pageBuilder: (context, state) => fadeThroughPage(
+              key: state.pageKey,
+              child: const ProfileScreen(),
+            ),
           ),
         ],
       ),

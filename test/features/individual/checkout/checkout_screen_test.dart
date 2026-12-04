@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_stripe/flutter_stripe.dart'
@@ -12,11 +14,17 @@ import 'package:vendora_mobile/core/models/order.dart';
 import 'package:vendora_mobile/core/services/address_service.dart';
 import 'package:vendora_mobile/core/services/cart_service.dart';
 import 'package:vendora_mobile/core/services/order_service.dart';
+import 'package:vendora_mobile/core/theme/app_theme.dart';
 import 'package:vendora_mobile/features/individual/checkout/checkout_screen.dart';
+import 'package:vendora_mobile/features/shared/widgets/app_button.dart';
+import 'package:vendora_mobile/features/shared/widgets/bottom_action_bar.dart';
+import 'package:vendora_mobile/features/shared/widgets/skeleton.dart';
 import 'package:vendora_mobile/features/individual/checkout/stripe_payment.dart';
 import 'package:vendora_mobile/features/individual/orders/orders_controller.dart';
 
 import '../../../support/signed_in.dart';
+import 'package:vendora_mobile/features/shared/widgets/pressable.dart';
+import 'package:vendora_mobile/features/shared/widgets/price_text.dart';
 
 class MockAddressService extends Mock implements AddressService {}
 
@@ -96,13 +104,17 @@ void main() {
             if (payError != null) throw payError!;
           }),
         ],
-        child: MaterialApp.router(routerConfig: router),
+        child: MaterialApp.router(theme: AppTheme.light, routerConfig: router),
       ),
     );
   }
 
-  ElevatedButton payButton(WidgetTester t) =>
-      t.widget<ElevatedButton>(find.byKey(const Key('checkout-pay')));
+  // The pay CTA is the AppButton inside the BottomActionBar keyed checkout-pay.
+  Finder payCta() => find.descendant(
+    of: find.byKey(const Key('checkout-pay')),
+    matching: find.byType(AppButton),
+  );
+  AppButton payButton(WidgetTester t) => t.widget<AppButton>(payCta());
 
   testWidgets('no addresses: add-address action shown and Pay disabled', (
     t,
@@ -124,8 +136,7 @@ void main() {
     payError = const StripeException(
       error: LocalizedErrorMessage(code: FailureCode.Canceled),
     );
-    await t.ensureVisible(find.byKey(const Key('checkout-pay')));
-    await t.tap(find.byKey(const Key('checkout-pay')));
+    await t.tap(payCta());
     await t.pumpAndSettle();
 
     final req =
@@ -144,8 +155,7 @@ void main() {
     payError = const StripeException(
       error: LocalizedErrorMessage(code: FailureCode.Canceled),
     );
-    await t.ensureVisible(find.byKey(const Key('checkout-pay')));
-    await t.tap(find.byKey(const Key('checkout-pay')));
+    await t.tap(payCta());
     await t.pumpAndSettle();
     final req =
         verify(() => orders.createOrder(captureAny())).captured.single
@@ -158,8 +168,7 @@ void main() {
   ) async {
     await pump(t, [_a1]);
     await t.pumpAndSettle();
-    await t.ensureVisible(find.byKey(const Key('checkout-pay')));
-    await t.tap(find.byKey(const Key('checkout-pay')));
+    await t.tap(payCta());
     await t.pumpAndSettle();
 
     expect(paid, ['secret_77']);
@@ -185,8 +194,7 @@ void main() {
     container.listen(ordersProvider, (_, _) {});
     await container.read(ordersProvider.future);
 
-    await t.ensureVisible(find.byKey(const Key('checkout-pay')));
-    await t.tap(find.byKey(const Key('checkout-pay')));
+    await t.tap(payCta());
     await t.pumpAndSettle();
 
     // initial load + reload because the new order must show up
@@ -199,8 +207,7 @@ void main() {
     );
     await pump(t, [_a1]);
     await t.pumpAndSettle();
-    await t.ensureVisible(find.byKey(const Key('checkout-pay')));
-    await t.tap(find.byKey(const Key('checkout-pay')));
+    await t.tap(payCta());
     await t.pumpAndSettle();
 
     expect(find.text('ORDER-DETAIL-77'), findsOneWidget);
@@ -213,8 +220,7 @@ void main() {
     when(() => orders.createPaymentIntent(77)).thenThrow(Exception('SECRET'));
     await pump(t, [_a1]);
     await t.pumpAndSettle();
-    await t.ensureVisible(find.byKey(const Key('checkout-pay')));
-    await t.tap(find.byKey(const Key('checkout-pay')));
+    await t.tap(payCta());
     await t.pumpAndSettle();
 
     expect(find.text('ORDER-DETAIL-77'), findsOneWidget);
@@ -227,13 +233,104 @@ void main() {
     when(() => orders.createOrder(any())).thenThrow(Exception('SECRET'));
     await pump(t, [_a1]);
     await t.pumpAndSettle();
-    await t.ensureVisible(find.byKey(const Key('checkout-pay')));
-    await t.tap(find.byKey(const Key('checkout-pay')));
+    await t.tap(payCta());
     await t.pumpAndSettle();
 
-    expect(find.byKey(const Key('checkout-pay')), findsOneWidget);
+    expect(find.byType(BottomActionBar), findsOneWidget);
     expect(find.text('errors.unknown'), findsOneWidget);
     expect(find.textContaining('SECRET'), findsNothing);
     expect(paid, isEmpty);
+  });
+
+  testWidgets('pay CTA shows loading while the order is processed', (t) async {
+    final gate = Completer<Order>();
+    when(() => orders.createOrder(any())).thenAnswer((_) => gate.future);
+    await pump(t, [_a1]);
+    await t.pumpAndSettle();
+    await t.tap(payCta());
+    await t.pump();
+    expect(payButton(t).loading, isTrue);
+    gate.completeError(Exception('x'));
+    await t.pumpAndSettle();
+    expect(payButton(t).loading, isFalse);
+  });
+
+  testWidgets('address loading shows skeletons, not a spinner', (t) async {
+    final gate = Completer<List<Address>>();
+    when(() => addresses.getMyAddresses()).thenAnswer((_) => gate.future);
+    await t.pumpWidget(
+      ProviderScope(
+        overrides: [
+          ...signedInOverrides(),
+          addressServiceProvider.overrideWithValue(addresses),
+          cartServiceProvider.overrideWithValue(cart),
+          orderServiceProvider.overrideWithValue(orders),
+        ],
+        child: MaterialApp(theme: AppTheme.light, home: const CheckoutScreen()),
+      ),
+    );
+    await t.pump();
+    expect(find.byType(Skeleton), findsWidgets);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    gate.complete([]);
+    await t.pumpAndSettle();
+  });
+
+  testWidgets('tappable address options have press feedback', (t) async {
+    await pump(t, [_a1, _a2]);
+    await t.pumpAndSettle();
+    expect(
+      find.ancestor(
+        of: find.byKey(const Key('address-option-11')),
+        matching: find.byType(Pressable),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('the total in the pay bar animates on change', (t) async {
+    await pump(t, [_a1]);
+    await t.pumpAndSettle();
+    final price = find.descendant(
+      of: find.byKey(const Key('checkout-pay')),
+      matching: find.byType(PriceText),
+    );
+    expect(t.widget<PriceText>(price).animate, isTrue);
+  });
+
+  testWidgets('success shows the payment-success state, then navigates', (
+    t,
+  ) async {
+    await pump(t, [_a1]);
+    await t.pumpAndSettle();
+    await t.tap(payCta());
+    await t.pump(); // order created, intent, sheet (all instant fakes)
+    await t.pump(const Duration(milliseconds: 100));
+    expect(find.byKey(const Key('paymentSuccess')), findsOneWidget);
+    expect(find.text('checkout.successTitle'), findsOneWidget);
+    expect(find.text('ORDERS-LIST'), findsNothing);
+
+    await t.pump(const Duration(milliseconds: 1000));
+    expect(find.text('ORDERS-LIST'), findsNothing); // still ~1.2 s window
+    await t.pump(const Duration(milliseconds: 400));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('paymentSuccess')), findsNothing);
+    expect(find.text('ORDERS-LIST'), findsOneWidget);
+  });
+
+  testWidgets('failed or cancelled payment never shows the success state', (
+    t,
+  ) async {
+    payError = const StripeException(
+      error: LocalizedErrorMessage(code: FailureCode.Canceled),
+    );
+    await pump(t, [_a1]);
+    await t.pumpAndSettle();
+    await t.tap(payCta());
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 100));
+    expect(find.byKey(const Key('paymentSuccess')), findsNothing);
+    await t.pumpAndSettle();
+    expect(find.text('ORDER-DETAIL-77'), findsOneWidget);
   });
 }

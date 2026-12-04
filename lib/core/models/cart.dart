@@ -1,8 +1,4 @@
-import '../config/app_config.dart';
-
-class _AppBase {
-  static String get url => AppConfig.baseUrl;
-}
+import '../utils/image_url.dart';
 
 class Cart {
   final String cartId;
@@ -54,31 +50,31 @@ class CartItem {
   final String productName;
   final double unitPrice;
   final int quantity;
-  final String? imageUrl;
+  final ImageSource image;
 
+  /// [imageUrl] is the raw backend value; it is resolved via [resolveImageUrl].
   CartItem({
     required this.itemId,
     required this.productId,
     required this.productName,
     required this.unitPrice,
     required this.quantity,
-    this.imageUrl,
-  });
+    String? imageUrl,
+  }) : image = resolveImageUrl(imageUrl);
+
+  /// Network url for current screens; null when not a network image.
+  String? get imageUrl => image.networkUrl;
 
   double get subtotal => unitPrice * quantity;
 
   factory CartItem.fromJson(Map<String, dynamic> json) {
-    String? rawUrl = json['productImageUrl']?.toString();
-    if (rawUrl != null && rawUrl.startsWith('/')) {
-      rawUrl = '${_AppBase.url}$rawUrl';
-    }
     return CartItem(
       itemId: json['id'] ?? 0,
       productId: json['productId'] ?? 0,
       productName: json['productName']?.toString() ?? '',
       unitPrice: (json['productPrice'] as num? ?? 0).toDouble(),
       quantity: json['quantity'] ?? 1,
-      imageUrl: rawUrl,
+      imageUrl: json['productImageUrl']?.toString(),
     );
   }
 }

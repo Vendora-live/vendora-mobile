@@ -1,43 +1,43 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vendora_mobile/core/config/app_config.dart';
 import 'package:vendora_mobile/core/models/cart.dart';
+import 'package:vendora_mobile/core/utils/image_url.dart';
 
 Map<String, dynamic> _cartJson({
   String? coupon,
   num? discountAmount,
   num finalTotal = 1200.5,
-}) =>
+}) => {
+  'id': 42,
+  'createdAt': '2026-12-01T10:00:00',
+  'updatedAt': '2026-12-02T11:30:00',
+  'userId': 7,
+  'items': [
     {
-      'id': 42,
-      'createdAt': '2026-12-01T10:00:00',
-      'updatedAt': '2026-12-02T11:30:00',
-      'userId': 7,
-      'items': [
-        {
-          'id': 5,
-          'quantity': 2,
-          'productId': 11,
-          'productName': 'Wireless Mouse',
-          'productPrice': 450.25,
-          'productImageUrl': '/uploads/products/mouse.jpg',
-          'totalLinePrice': 900.5,
-        },
-        {
-          'id': 6,
-          'quantity': 1,
-          'productId': 12,
-          'productName': 'USB Hub',
-          'productPrice': 300,
-          'productImageUrl': 'https://cdn.example.com/hub.png',
-          'totalLinePrice': 300,
-        },
-      ],
-      'totalPrice': 1200.5,
-      'totalItems': 3,
-      'appliedCouponCode': coupon,
-      'discountAmount': discountAmount,
-      'finalTotal': finalTotal,
-    };
+      'id': 5,
+      'quantity': 2,
+      'productId': 11,
+      'productName': 'Wireless Mouse',
+      'productPrice': 450.25,
+      'productImageUrl': '/uploads/products/mouse.jpg',
+      'totalLinePrice': 900.5,
+    },
+    {
+      'id': 6,
+      'quantity': 1,
+      'productId': 12,
+      'productName': 'USB Hub',
+      'productPrice': 300,
+      'productImageUrl': 'https://cdn.example.com/hub.png',
+      'totalLinePrice': 300,
+    },
+  ],
+  'totalPrice': 1200.5,
+  'totalItems': 3,
+  'appliedCouponCode': coupon,
+  'discountAmount': discountAmount,
+  'finalTotal': finalTotal,
+};
 
 void main() {
   group('Cart.fromJson (backend DtoCart)', () {
@@ -62,9 +62,30 @@ void main() {
 
     test('prefixes relative image url with base url, keeps absolute', () {
       final items = Cart.fromJson(_cartJson()).items;
-      expect(items[0].imageUrl,
-          '${AppConfig.baseUrl}/uploads/products/mouse.jpg');
+      expect(
+        items[0].imageUrl,
+        '${AppConfig.baseUrl}/uploads/products/mouse.jpg',
+      );
       expect(items[1].imageUrl, 'https://cdn.example.com/hub.png');
+    });
+
+    test('resolves bare filename and bundled category image', () {
+      CartItem item(String? url) =>
+          CartItem.fromJson({'id': 1, 'productImageUrl': url});
+      expect(
+        item('hoodie.jpg').imageUrl,
+        '${AppConfig.baseUrl}/uploads/hoodie.jpg',
+      );
+      expect(
+        item('hoodie.jpg').image,
+        NetworkImageSource('${AppConfig.baseUrl}/uploads/hoodie.jpg'),
+      );
+      expect(
+        item('categories/cat-apparel.jfif').image,
+        const AssetImageSource('assets/images/categories/cat-apparel.jfif'),
+      );
+      expect(item('categories/cat-apparel.jfif').imageUrl, isNull);
+      expect(item(null).image, isA<NoImageSource>());
     });
 
     test('without coupon: no discount, effectiveTotal is totalPrice', () {
@@ -76,8 +97,13 @@ void main() {
     });
 
     test('with coupon: exposes coupon, discount and finalTotal', () {
-      final cart = Cart.fromJson(_cartJson(
-          coupon: 'SAVE10', discountAmount: 120.05, finalTotal: 1080.45));
+      final cart = Cart.fromJson(
+        _cartJson(
+          coupon: 'SAVE10',
+          discountAmount: 120.05,
+          finalTotal: 1080.45,
+        ),
+      );
       expect(cart.appliedCouponCode, 'SAVE10');
       expect(cart.discountAmount, 120.05);
       expect(cart.discountedTotal, 1080.45);
