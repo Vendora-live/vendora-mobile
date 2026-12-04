@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../api/api_client.dart';
+import '../api/app_exception.dart';
 import '../api/endpoints.dart';
 import '../models/cart.dart';
 
@@ -27,10 +28,7 @@ class CartService {
   }
 
   Future<Cart> updateItem(int itemId, int quantity) async {
-    final response = await _dio.put(Endpoints.cartUpdate, data: {
-      'itemId': itemId,
-      'quantity': quantity,
-    });
+    final response = await _dio.put(Endpoints.cartItemQuantity(itemId, quantity));
     return _parseCart(response.data);
   }
 
@@ -44,9 +42,8 @@ class CartService {
   }
 
   Cart _parseCart(dynamic data) {
-    final body = data as Map<String, dynamic>;
-    final payload = body['payload'] as Map<String, dynamic>?;
-    if (payload == null) throw body['errorMessage'] ?? 'Cart operation failed';
+    final payload = data is Map ? data['payload'] : null;
+    if (payload is! Map<String, dynamic>) throw const UnknownException();
     return Cart.fromJson(payload);
   }
 }

@@ -34,11 +34,12 @@ features/shared      providers (auth, cart), widgets (login_prompt)
 ## Backend contract
 - Auth: `/api/auth/mobile/{login,refresh,logout,verify-totp}`; tokens in body; send `Authorization: Bearer`.
 - Payment: create order → `POST /api/payments/payment-intent?orderId=` → `clientSecret` → PaymentSheet. Webhook finalises the order.
-- Responses wrapped in `ApiResponse<T>` (`payload`); pages are `RestPageableEntity<T>`.
+- Responses wrapped in `ApiResponse<T>` (`payload`); pages are `RestPageableEntity<T>` = `{content, pageNumber, pageSize, totalElement}` (singular, no `totalPages` — `PageableResponse` derives it).
+- **The backend is the source of truth.** Before adding or changing a call: read the backend controller (`vendora-backend/.../controllers/impl/Rest*ControllerImpl.java`) for path + method + params, and the DTO (`dto/request`, `dto/response`, `BaseDto` gives `id/createdAt/updatedAt`) for JSON names. Never guess paths or field names.
+- All paths live in `lib/core/api/endpoints.dart`. Every service method has a test in `test/core/services/*_service_test.dart` (http_mock_adapter) locking method + path + query/body, and every model a `fromJson` test with a fixture shaped exactly like the backend DTO.
 
 ## Known gotchas (fix list in ../PLAN.md)
 - Android: `MainActivity` must extend `FlutterFragmentActivity` and use an AppCompat/MaterialComponents theme for flutter_stripe.
-- `LogInterceptor` currently logs tokens/passwords — must be debug-only and masked.
-- Refresh has no single-flight lock; logout doesn't reset the cart provider.
-- Checkout doesn't send `addressId` yet.
+- Checkout doesn't send `addressId` yet (backend requires it → order create 400).
+- Backend `GET /api/products` ignores `search` / `categoryId` / `storeId`.
 - `.env*` files are gitignored and hold `BASE_URL` / `STRIPE_KEY` — never print or commit them.

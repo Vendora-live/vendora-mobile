@@ -47,7 +47,8 @@ class Order {
         id: json['id'],
         status: OrderStatus.fromString(json['status']?.toString()),
         grandTotal: (json['grandTotal'] as num? ?? 0).toDouble(),
-        createdAt: json['createdAt']?.toString() ?? '',
+        // Backend DtoOrder: `orderDate` is the real order date; createdAt is BaseDto audit.
+        createdAt: (json['orderDate'] ?? json['createdAt'])?.toString() ?? '',
         deliveredAt: json['deliveredAt']?.toString(),
         items: (json['items'] as List? ?? [])
             .map((e) => OrderItem.fromJson(e as Map<String, dynamic>))
@@ -78,7 +79,7 @@ class OrderItem {
   double get subtotal => price * quantity;
 
   factory OrderItem.fromJson(Map<String, dynamic> json) {
-    final raw = _prefixUrl(json['imageUrl']?.toString());
+    final raw = _prefixUrl(json['productImageUrl']?.toString());
     return OrderItem(
       id: json['id'],
       productId: json['productId'] ?? 0,

@@ -10,6 +10,8 @@ class Cart {
   final List<CartItem> items;
   final double total;
   final double? discountedTotal;
+  final String? appliedCouponCode;
+  final double? discountAmount;
 
   Cart({
     required this.cartId,
@@ -17,22 +19,33 @@ class Cart {
     this.items = const [],
     required this.total,
     this.discountedTotal,
+    this.appliedCouponCode,
+    this.discountAmount,
   });
 
   int get itemCount => items.fold(0, (sum, item) => sum + item.quantity);
   double get effectiveTotal => discountedTotal ?? total;
 
-  factory Cart.fromJson(Map<String, dynamic> json) => Cart(
-        cartId: json['cartId']?.toString() ?? '',
-        userId: json['userId'] ?? 0,
-        items: (json['items'] as List? ?? [])
-            .map((e) => CartItem.fromJson(e as Map<String, dynamic>))
-            .toList(),
-        total: (json['total'] as num? ?? 0).toDouble(),
-        discountedTotal: json['discountedTotal'] != null
-            ? (json['discountedTotal'] as num).toDouble()
-            : null,
-      );
+  /// Maps backend DtoCart: id, userId, items, totalPrice, appliedCouponCode,
+  /// discountAmount, finalTotal. [discountedTotal] is set only when a
+  /// discount is actually applied.
+  factory Cart.fromJson(Map<String, dynamic> json) {
+    final discount = (json['discountAmount'] as num?)?.toDouble();
+    final hasDiscount = discount != null && discount > 0;
+    return Cart(
+      cartId: json['id']?.toString() ?? '',
+      userId: json['userId'] ?? 0,
+      items: (json['items'] as List? ?? [])
+          .map((e) => CartItem.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      total: (json['totalPrice'] as num? ?? 0).toDouble(),
+      discountedTotal: hasDiscount && json['finalTotal'] != null
+          ? (json['finalTotal'] as num).toDouble()
+          : null,
+      appliedCouponCode: json['appliedCouponCode']?.toString(),
+      discountAmount: discount,
+    );
+  }
 }
 
 class CartItem {
@@ -55,15 +68,15 @@ class CartItem {
   double get subtotal => unitPrice * quantity;
 
   factory CartItem.fromJson(Map<String, dynamic> json) {
-    String? rawUrl = json['imageUrl']?.toString();
+    String? rawUrl = json['productImageUrl']?.toString();
     if (rawUrl != null && rawUrl.startsWith('/')) {
       rawUrl = '${_AppBase.url}$rawUrl';
     }
     return CartItem(
-      itemId: json['itemId'] ?? json['id'] ?? 0,
+      itemId: json['id'] ?? 0,
       productId: json['productId'] ?? 0,
       productName: json['productName']?.toString() ?? '',
-      unitPrice: (json['unitPrice'] as num? ?? 0).toDouble(),
+      unitPrice: (json['productPrice'] as num? ?? 0).toDouble(),
       quantity: json['quantity'] ?? 1,
       imageUrl: rawUrl,
     );

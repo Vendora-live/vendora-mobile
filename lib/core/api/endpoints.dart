@@ -20,16 +20,18 @@ class Endpoints {
   static const String categories = '/api/categories';
 
   // Cart
-  static const String cart = '/api/cart';
-  static const String cartAdd = '/api/cart/add';
-  static const String cartUpdate = '/api/cart/update';
-  static String cartRemove(int itemId) => '/api/cart/item/$itemId';
-  static const String cartClear = '/api/cart/clear';
+  // Cart (backend: RestCartControllerImpl, /api/carts)
+  static const String cart = '/api/carts/my-cart';
+  static const String cartAdd = '/api/carts/add-item';
+  static String cartItemQuantity(int itemId, int quantity) =>
+      '/api/carts/items/$itemId/quantity/$quantity';
+  static String cartRemove(int itemId) => '/api/carts/items/$itemId';
+  static const String cartClear = '/api/carts/clear';
   static const String couponApply = '/api/coupons/apply';
   static const String couponRemove = '/api/coupons/remove';
 
   // Orders
-  static const String orders = '/api/orders';
+  static const String orders = '/api/orders/my-orders';
   static String orderDetail(int id) => '/api/orders/$id';
   static const String createOrder = '/api/orders/create';
 
@@ -38,6 +40,7 @@ class Endpoints {
 
   // Addresses
   static const String addresses = '/api/addresses';
+  static const String myAddresses = '/api/addresses/my-addresses';
 
   // Shipment tracking (public)
   static String tracking(String trackingNumber) => '/api/shipments/track/$trackingNumber';
@@ -45,5 +48,5 @@ class Endpoints {
   // Store
   static const String stores = '/api/stores';
   static String storeDetail(int id) => '/api/stores/$id';
-  static String storeProducts(int id) => '/api/products?storeId=$id';
+  static String storeProducts(int id) => '/api/products/store/$id';
 }

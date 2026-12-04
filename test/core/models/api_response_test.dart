@@ -36,16 +36,17 @@ void main() {
   });
 
   group('PageableResponse.fromJson', () {
-    test('maps content and paging fields', () {
+    // Backend RestPageableEntity: {content, pageNumber, pageSize, totalElement}.
+    test('maps the backend page shape and derives totalPages', () {
       final page = PageableResponse<int>.fromJson(
         {
           'content': [
             {'v': 1},
             {'v': 2},
           ],
-          'totalPages': 3,
-          'totalElements': 25,
           'pageNumber': 1,
+          'pageSize': 10,
+          'totalElement': 25,
         },
         (m) => m['v'] as int,
       );
@@ -54,6 +55,16 @@ void main() {
       expect(page.totalPages, 3);
       expect(page.totalElements, 25);
       expect(page.pageNumber, 1);
+    });
+
+    test('an empty page has zero pages', () {
+      final page = PageableResponse<int>.fromJson(
+        {'content': [], 'pageNumber': 0, 'pageSize': 10, 'totalElement': 0},
+        (m) => m['v'] as int,
+      );
+
+      expect(page.totalPages, 0);
+      expect(page.totalElements, 0);
     });
   });
 }
