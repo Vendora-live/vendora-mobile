@@ -71,11 +71,11 @@
     "title": "Checkout",
     "orderSummary": "Order Summary",
     "deliveryAddress": "Delivery Address",
-    "addressHint": "Enter your full delivery address",
-    "note": "Order Note",
-    "noteHint": "Special instructions (optional)",
     "payNow": "Pay Now",
-    "success": "Order placed successfully!"
+    "success": "Order placed successfully!",
+    "noAddress": "Add a delivery address to continue.",
+    "addAddress": "Add address",
+    "paymentFailed": "Payment failed. You can try again from the order page."
   },
   "orders": {
     "title": "My Orders",
@@ -97,7 +97,8 @@
       "PARTIALLY_REFUNDED": "Part. Refunded",
       "REFUNDED": "Refunded",
       "CANCELLED": "Cancelled"
-    }
+    },
+    "payNow": "Pay now"
   },
   "profile": {
     "title": "Profile",
@@ -125,5 +126,21 @@
     "cancel": "Cancel",
     "back": "Back",
     "confirm": "Confirm"
+  },
+  "addresses": {
+    "title": "Addresses",
+    "add": "Add address",
+    "edit": "Edit address",
+    "empty": "You have no saved addresses yet.",
+    "required": "This field is required",
+    "city": "City",
+    "district": "District",
+    "fullAddress": "Full address",
+    "phone": "Phone number",
+    "zipCode": "Postal code",
+    "save": "Save",
+    "delete": "Delete",
+    "deleteTitle": "Delete address?",
+    "deleteConfirm": "This address will be removed."
   }
 }

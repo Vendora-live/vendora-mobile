@@ -71,11 +71,11 @@
     "title": "Ödeme",
     "orderSummary": "Sipariş Özeti",
     "deliveryAddress": "Teslimat Adresi",
-    "addressHint": "Tam teslimat adresinizi girin",
-    "note": "Sipariş Notu",
-    "noteHint": "Özel talimatlar (isteğe bağlı)",
     "payNow": "Şimdi Öde",
-    "success": "Siparişiniz başarıyla verildi!"
+    "success": "Siparişiniz başarıyla verildi!",
+    "noAddress": "Devam etmek için bir teslimat adresi ekleyin.",
+    "addAddress": "Adres ekle",
+    "paymentFailed": "Ödeme başarısız. Sipariş sayfasından tekrar deneyebilirsiniz."
   },
   "orders": {
     "title": "Siparişlerim",
@@ -97,7 +97,8 @@
       "PARTIALLY_REFUNDED": "Kısm. İade Edildi",
       "REFUNDED": "İade Edildi",
       "CANCELLED": "İptal Edildi"
-    }
+    },
+    "payNow": "Şimdi öde"
   },
   "profile": {
     "title": "Profil",
@@ -125,5 +126,21 @@
     "cancel": "İptal",
     "back": "Geri",
     "confirm": "Onayla"
+  },
+  "addresses": {
+    "title": "Adreslerim",
+    "add": "Adres ekle",
+    "edit": "Adresi düzenle",
+    "empty": "Henüz kayıtlı adresiniz yok.",
+    "required": "Bu alan zorunludur",
+    "city": "Şehir",
+    "district": "İlçe",
+    "fullAddress": "Açık adres",
+    "phone": "Telefon numarası",
+    "zipCode": "Posta kodu",
+    "save": "Kaydet",
+    "delete": "Sil",
+    "deleteTitle": "Adres silinsin mi?",
+    "deleteConfirm": "Bu adres kaldırılacak."
   }
 }

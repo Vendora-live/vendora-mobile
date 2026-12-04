@@ -1,11 +1,17 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_stripe/flutter_stripe.dart'
+    show FailureCode, StripeException;
 import 'package:go_router/go_router.dart';
 import '../../../core/models/order.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/api/app_exception.dart';
+import '../../../core/services/order_service.dart';
 import '../../shared/widgets/error_retry_view.dart';
+import '../checkout/stripe_payment.dart';
 import 'order_detail_controller.dart';
+import 'orders_controller.dart';
 
 class OrderDetailScreen extends ConsumerWidget {
   final int orderId;
@@ -71,6 +77,10 @@ class OrderDetailScreen extends ConsumerWidget {
               ),
             ],
           ),
+          if (order.status == OrderStatus.PENDING) ...[
+            const SizedBox(height: 16),
+            _PayNowButton(orderId: order.id),
+          ],
           const SizedBox(height: 20),
 
           // Items
@@ -343,6 +353,73 @@ class _InfoRow extends StatelessWidget {
               ),
         ),
       ],
+    );
+  }
+}
+
+class _PayNowButton extends ConsumerStatefulWidget {
+  const _PayNowButton({required this.orderId});
+  final int orderId;
+
+  @override
+  ConsumerState<_PayNowButton> createState() => _PayNowButtonState();
+}
+
+class _PayNowButtonState extends ConsumerState<_PayNowButton> {
+  bool _busy = false;
+
+  Future<void> _pay() async {
+    setState(() => _busy = true);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final secret = await ref
+          .read(orderServiceProvider)
+          .createPaymentIntent(widget.orderId);
+      await ref.read(stripePaymentProvider)(secret);
+      ref.invalidate(orderDetailProvider(widget.orderId));
+      ref.invalidate(ordersProvider);
+    } on StripeException catch (e) {
+      if (e.error.code != FailureCode.Canceled) {
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(
+              e.error.localizedMessage ?? 'checkout.paymentFailed'.tr(),
+            ),
+          ),
+        );
+      }
+    } catch (e) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(AppException.from(e).messageKey.tr())),
+      );
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ElevatedButton(
+      key: const Key('order-pay-now'),
+      style: ElevatedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+      onPressed: _busy ? null : _pay,
+      child: _busy
+          ? const SizedBox(
+              height: 20,
+              width: 20,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: Colors.white,
+              ),
+            )
+          : Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(Icons.lock_outline, size: 18),
+                const SizedBox(width: 8),
+                Text('orders.payNow'.tr()),
+              ],
+            ),
     );
   }
 }

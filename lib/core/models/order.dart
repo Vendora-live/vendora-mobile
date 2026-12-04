@@ -92,13 +92,9 @@ class OrderItem {
 }
 
 class CreateOrderRequest {
-  final int? addressId;
-  final String? note;
+  final int addressId;
 
-  CreateOrderRequest({this.addressId, this.note});
+  CreateOrderRequest({required this.addressId});
 
-  Map<String, dynamic> toJson() => {
-        if (addressId != null) 'addressId': addressId,
-        if (note != null && note!.isNotEmpty) 'note': note,
-      };
+  Map<String, dynamic> toJson() => {'addressId': addressId};
 }

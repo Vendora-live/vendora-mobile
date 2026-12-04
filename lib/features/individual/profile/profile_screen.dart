@@ -142,6 +142,11 @@ class ProfileScreen extends ConsumerWidget {
                         onTap: () => context.go('/individual/orders'),
                       ),
                       _MenuItem(
+                        icon: Icons.location_on_outlined,
+                        label: 'addresses.title'.tr(),
+                        onTap: () => context.push('/individual/addresses'),
+                      ),
+                      _MenuItem(
                         icon: Icons.shopping_bag_rounded,
                         label: 'profile.myCart'.tr(),
                         onTap: () => context.go('/individual/cart'),

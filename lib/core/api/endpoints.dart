@@ -41,6 +41,7 @@ class Endpoints {
   // Addresses
   static const String addresses = '/api/addresses';
   static const String myAddresses = '/api/addresses/my-addresses';
+  static String addressDetail(int id) => '/api/addresses/$id';
 
   // Shipment tracking (public)
   static String tracking(String trackingNumber) => '/api/shipments/track/$trackingNumber';

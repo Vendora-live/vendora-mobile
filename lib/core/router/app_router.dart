@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import '../../features/auth/forgot_password_screen.dart';
 import '../../features/auth/login_screen.dart';
 import '../../features/auth/register_screen.dart';
+import '../../features/individual/addresses/addresses_screen.dart';
 import '../../features/individual/cart/cart_screen.dart';
 import '../../features/individual/checkout/checkout_screen.dart';
 import '../../features/individual/orders/order_detail_screen.dart';
@@ -78,6 +79,10 @@ final routerProvider = Provider<GoRouter>((ref) {
             builder: (context, state) => OrderDetailScreen(
               orderId: int.parse(state.pathParameters['id']!),
             ),
+          ),
+          GoRoute(
+            path: '/individual/addresses',
+            builder: (context, state) => const AddressesScreen(),
           ),
           GoRoute(
             path: '/individual/profile',
