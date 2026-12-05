@@ -218,4 +218,128 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('HOME-SCREEN'), findsOneWidget);
   });
+
+  group('coupon', () {
+    Cart withCoupon() => Cart(
+      cartId: 'c',
+      userId: 1,
+      total: 30,
+      discountedTotal: 25,
+      discountAmount: 5,
+      appliedCouponCode: 'SAVE10',
+      items: filled().items,
+    );
+
+    DioException badCoupon(String message, [String? key]) {
+      final req = RequestOptions(path: '/api/coupons/apply');
+      return DioException(
+        requestOptions: req,
+        type: DioExceptionType.badResponse,
+        response: Response(
+          requestOptions: req,
+          statusCode: 400,
+          data: {
+            'status': 400,
+            'exception': {'message': message, 'errorKey': ?key},
+          },
+        ),
+      );
+    }
+
+    Future<void> pumpCart(WidgetTester tester, Cart cart) async {
+      when(() => service.getCart()).thenAnswer((_) async => cart);
+      await tester.pumpWidget(_app(service));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('empty: field + disabled Apply, no applied card', (t) async {
+      await pumpCart(t, filled());
+
+      expect(find.byKey(const Key('coupon.field')), findsOneWidget);
+      expect(find.byKey(const Key('coupon.applied')), findsNothing);
+      final apply = t.widget<FilledButton>(
+        find.descendant(
+          of: find.byKey(const Key('coupon.apply')),
+          matching: find.byType(FilledButton),
+        ),
+      );
+      expect(apply.onPressed, isNull, reason: 'nothing typed yet');
+    });
+
+    testWidgets('apply sends the upper-cased code and shows the applied card', (
+      t,
+    ) async {
+      await pumpCart(t, filled());
+      when(
+        () => service.applyCoupon('SAVE10'),
+      ).thenAnswer((_) async => withCoupon());
+
+      await t.enterText(find.byKey(const Key('coupon.field')), 'save10');
+      await t.pump();
+      await t.tap(find.byKey(const Key('coupon.apply')));
+      await t.pumpAndSettle();
+
+      verify(() => service.applyCoupon('SAVE10')).called(1);
+      expect(find.byKey(const Key('coupon.field')), findsNothing);
+      final card = find.byKey(const Key('coupon.applied'));
+      expect(card, findsOneWidget);
+      expect(
+        find.descendant(of: card, matching: find.text('SAVE10')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const Key('cart.discount')), findsOneWidget);
+      expect(
+        find.byKey(const Key('cart.total.old')),
+        findsOneWidget,
+        reason: 'old total struck through in the bottom bar',
+      );
+    });
+
+    testWidgets('no old total in the bar without a discount', (t) async {
+      await pumpCart(t, filled());
+      expect(find.byKey(const Key('cart.total.old')), findsNothing);
+    });
+
+    testWidgets('error shows the backend message under the field', (t) async {
+      await pumpCart(t, filled());
+      when(
+        () => service.applyCoupon('OLD'),
+      ).thenThrow(badCoupon('This coupon has expired.', 'COUPON_EXPIRED'));
+
+      await t.enterText(find.byKey(const Key('coupon.field')), 'old');
+      await t.pump();
+      await t.tap(find.byKey(const Key('coupon.apply')));
+      await t.pumpAndSettle();
+
+      expect(find.text('This coupon has expired.'), findsOneWidget);
+      expect(find.byKey(const Key('coupon.field')), findsOneWidget);
+      expect(find.byKey(const Key('coupon.applied')), findsNothing);
+
+      await t.enterText(find.byKey(const Key('coupon.field')), 'olde');
+      await t.pump();
+      expect(find.text('This coupon has expired.'), findsNothing);
+    });
+
+    testWidgets('remove button: 48dp, tooltip, shows removing, then field', (
+      t,
+    ) async {
+      await pumpCart(t, withCoupon());
+      final gate = Completer<Cart>();
+      when(() => service.removeCoupon()).thenAnswer((_) => gate.future);
+
+      final remove = find.byKey(const Key('coupon.remove'));
+      expect(t.getSize(remove).shortestSide, greaterThanOrEqualTo(48));
+      expect(find.byTooltip('coupon.remove'), findsOneWidget);
+
+      await t.tap(remove);
+      await t.pump();
+      expect(find.byKey(const Key('coupon.removing')), findsOneWidget);
+
+      gate.complete(filled());
+      await t.pumpAndSettle();
+      verify(() => service.removeCoupon()).called(1);
+      expect(find.byKey(const Key('coupon.applied')), findsNothing);
+      expect(find.byKey(const Key('coupon.field')), findsOneWidget);
+    });
+  });
 }

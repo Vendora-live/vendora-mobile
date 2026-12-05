@@ -66,4 +66,41 @@ void main() {
     ],
     home: () => const CheckoutScreen(),
   );
+
+  final discounted = _MockCartService();
+  when(() => discounted.getCart()).thenAnswer(
+    (_) async => Cart(
+      cartId: 'c',
+      userId: 1,
+      total: 579.7,
+      discountedTotal: 521.73,
+      discountAmount: 57.97,
+      appliedCouponCode: 'SAVE10',
+      items: [
+        CartItem(
+          itemId: 1,
+          productId: 1,
+          productName: 'Ceramic coffee mug',
+          unitPrice: 249.9,
+          quantity: 2,
+        ),
+        CartItem(
+          itemId: 2,
+          productId: 2,
+          productName: 'Notebook A5',
+          unitPrice: 79.9,
+          quantity: 1,
+        ),
+      ],
+    ),
+  );
+  screenGolden(
+    'checkout_discount',
+    overrides: [
+      ...signedInOverrides(),
+      addressServiceProvider.overrideWithValue(addresses),
+      cartServiceProvider.overrideWithValue(discounted),
+    ],
+    home: () => const CheckoutScreen(),
+  );
 }

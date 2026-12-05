@@ -149,7 +149,16 @@
     "notFound": "We couldn't find what you were looking for.",
     "validation": "Something in your request isn't valid.",
     "server": "Server error. Please try again later.",
-    "unknown": "Something went wrong. Please try again."
+    "unknown": "Something went wrong. Please try again.",
+    "backend": {
+      "COUPON_NOT_FOUND": "We couldn't find this coupon. Check the code and try again.",
+      "COUPON_EXPIRED": "This coupon has expired.",
+      "COUPON_USAGE_LIMIT_REACHED": "This coupon has reached its usage limit.",
+      "COUPON_ALREADY_USED": "You have already used this coupon.",
+      "COUPON_MIN_ORDER_NOT_MET": "Your cart doesn't reach the minimum amount for this coupon.",
+      "COUPON_INACTIVE": "This coupon is no longer active.",
+      "VALIDATION_ERROR": "Some of the details are invalid. Check them and try again."
+    }
   },
   "common": {
     "empty": "Nothing here yet",
@@ -229,5 +238,12 @@
     "resetTitle": "Set a new password",
     "inboxTitle": "Check your inbox"
   },
-  "coupon": {}
+  "coupon": {
+    "label": "Coupon code",
+    "hint": "Enter code",
+    "apply": "Apply",
+    "applied": "Coupon applied",
+    "remove": "Remove coupon",
+    "discountLine": "Coupon ({})"
+  }
 }

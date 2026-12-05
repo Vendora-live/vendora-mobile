@@ -12,7 +12,6 @@ import '../../../core/theme/vendora_tokens.dart';
 import '../../shared/providers/cart_provider.dart';
 import '../orders/orders_controller.dart';
 import '../../shared/widgets/app_button.dart';
-import '../../shared/widgets/bottom_action_bar.dart';
 import '../../shared/widgets/error_retry_view.dart';
 import '../../shared/widgets/payment_success.dart';
 import '../../shared/widgets/pressable.dart';
@@ -20,6 +19,7 @@ import '../../shared/widgets/price_text.dart';
 import '../../shared/widgets/skeleton.dart';
 import '../addresses/address_form_sheet.dart';
 import '../addresses/addresses_controller.dart';
+import '../cart/discounted_action_bar.dart';
 import 'stripe_payment.dart';
 
 class CheckoutScreen extends ConsumerStatefulWidget {
@@ -177,10 +177,11 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
           onPressed: () => context.pop(),
         ),
       ),
-      bottomNavigationBar: BottomActionBar(
+      bottomNavigationBar: CartActionBar(
         key: const Key('checkout-pay'),
         label: 'cart.total'.tr(),
         price: cart?.effectiveTotal ?? 0,
+        oldPrice: cart?.discountedTotal == null ? null : cart!.total,
         ctaLabel: 'checkout.payNow'.tr(),
         loading: _isProcessing,
         onCta: _isProcessing || selected == null
@@ -248,6 +249,34 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                           ],
                         ),
                       ),
+                    if (cart.discountedTotal != null) ...[
+                      const Divider(),
+                      _SummaryRow(
+                        label: 'cart.subtotal'.tr(),
+                        value: PriceText(cart.total, size: PriceSize.small),
+                      ),
+                      const SizedBox(height: VendoraTokens.s4),
+                      _SummaryRow(
+                        key: const Key('checkout.discount'),
+                        label: cart.appliedCouponCode?.isNotEmpty ?? false
+                            ? 'coupon.discountLine'.tr(
+                                args: [cart.appliedCouponCode!],
+                              )
+                            : 'cart.discount'.tr(),
+                        value: PriceText(
+                          -(cart.discountAmount ??
+                              cart.total - cart.discountedTotal!),
+                          size: PriceSize.small,
+                          color: t.ok,
+                        ),
+                      ),
+                      const SizedBox(height: VendoraTokens.s4),
+                      _SummaryRow(
+                        key: const Key('checkout.total'),
+                        label: 'cart.total'.tr(),
+                        value: PriceText(cart.effectiveTotal),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -334,6 +363,31 @@ class _AddressOption extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _SummaryRow extends StatelessWidget {
+  const _SummaryRow({super.key, required this.label, required this.value});
+
+  final String label;
+  final Widget value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Flexible(
+          child: Text(
+            label,
+            style: Theme.of(
+              context,
+            ).textTheme.bodyMedium!.copyWith(color: context.tokens.muted),
+          ),
+        ),
+        value,
+      ],
     );
   }
 }

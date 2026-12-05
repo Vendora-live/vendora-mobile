@@ -7,13 +7,14 @@ import '../../../core/models/cart.dart';
 import '../../../core/theme/vendora_tokens.dart';
 import '../../shared/providers/cart_provider.dart';
 import '../../shared/widgets/app_image.dart';
-import '../../shared/widgets/bottom_action_bar.dart';
 import '../../shared/widgets/empty_state.dart';
 import '../../shared/widgets/error_retry_view.dart';
 import '../../shared/widgets/price_text.dart';
 import '../../shared/widgets/quantity_stepper.dart';
 import '../../shared/widgets/skeleton.dart';
 import '../../shared/widgets/staggered_entrance.dart';
+import 'coupon_section.dart';
+import 'discounted_action_bar.dart';
 
 class CartScreen extends ConsumerWidget {
   const CartScreen({super.key});
@@ -57,10 +58,11 @@ class CartScreen extends ConsumerWidget {
         ),
       ),
       bottomNavigationBar: hasItems
-          ? BottomActionBar(
+          ? CartActionBar(
               key: const Key('cart.checkout'),
               label: 'cart.total'.tr(),
               price: cart.effectiveTotal,
+              oldPrice: cart.discountedTotal == null ? null : cart.total,
               ctaLabel: 'cart.pay'.tr(),
               onCta: () => context.push('/individual/checkout'),
             )
@@ -196,7 +198,7 @@ class _CartList extends StatelessWidget {
                 VendoraTokens.screenPadding,
                 VendoraTokens.s16,
               ),
-              itemCount: cart.items.length + 1,
+              itemCount: cart.items.length + 2,
               separatorBuilder: (_, _) =>
                   const SizedBox(height: VendoraTokens.s10),
               itemBuilder: (_, i) => i < cart.items.length
@@ -206,6 +208,8 @@ class _CartList extends StatelessWidget {
                       variant: StaggerVariant.list,
                       child: _CartItemRow(item: cart.items[i]),
                     )
+                  : i == cart.items.length
+                  ? CouponSection(appliedCode: cart.appliedCouponCode)
                   : _CartSummary(cart: cart),
             ),
           ),
@@ -335,6 +339,9 @@ class _CartSummary extends StatelessWidget {
     final t = context.tokens;
     final discounted = cart.discountedTotal;
     final coupon = cart.appliedCouponCode;
+    final discount =
+        cart.discountAmount ??
+        (discounted == null ? 0 : cart.total - discounted);
     return Container(
       padding: const EdgeInsets.all(VendoraTokens.s16),
       decoration: BoxDecoration(
@@ -355,18 +362,8 @@ class _CartSummary extends StatelessWidget {
               context,
               coupon == null || coupon.isEmpty
                   ? 'cart.discount'.tr()
-                  : '${'cart.discount'.tr()} ($coupon)',
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text('-', style: Theme.of(context).textTheme.bodySmall),
-                  PriceText(
-                    cart.total - discounted,
-                    size: PriceSize.small,
-                    color: t.ok,
-                  ),
-                ],
-              ),
+                  : 'coupon.discountLine'.tr(args: [coupon]),
+              PriceText(-discount, size: PriceSize.small, color: t.ok),
               key: const Key('cart.discount'),
             ),
           ],
@@ -383,9 +380,7 @@ class _CartSummary extends StatelessWidget {
 
 /// Snackbar with a translated message; never the raw exception.
 void showCartError(BuildContext context, Object error) {
-  final e = AppException.from(error);
-  final msg = e is ValidationException && e.message != null
-      ? e.message!
-      : e.messageKey.tr();
-  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+  ScaffoldMessenger.of(
+    context,
+  ).showSnackBar(SnackBar(content: Text(appExceptionText(error))));
 }

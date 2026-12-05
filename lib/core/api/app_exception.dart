@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:easy_localization/easy_localization.dart';
 
 /// Typed app-level error. Map any thrown object with [AppException.from];
 /// show [messageKey] (i18n) in the UI, never `toString()`.
@@ -20,7 +21,10 @@ sealed class AppException implements Exception {
       case DioExceptionType.badResponse:
         final res = error.response;
         return switch (res?.statusCode) {
-          400 => ValidationException(_backendMessage(res?.data)),
+          400 => ValidationException(
+            _backendMessage(res?.data),
+            _backendErrorKey(res?.data),
+          ),
           401 => const UnauthorizedException(),
           403 => const ForbiddenException(),
           404 => const NotFoundException(),
@@ -54,6 +58,34 @@ String? _backendMessage(Object? data) {
   return null;
 }
 
+/// Backend 400 body `exception.errorKey` = the `MessageType` enum name (BE-3).
+String? _backendErrorKey(Object? data) {
+  if (data is! Map || data['exception'] is! Map) return null;
+  final key = (data['exception'] as Map)['errorKey'];
+  return key is String && key.isNotEmpty ? key : null;
+}
+
+/// User-facing text for [error]. A validation error with an `errorKey` shows
+/// `errors.backend.<KEY>` when that key is translated, otherwise the backend
+/// message; every other error shows its translated [AppException.messageKey].
+/// [exists] / [translate] default to easy_localization.
+String appExceptionText(
+  Object error, {
+  bool Function(String key)? exists,
+  String Function(String key)? translate,
+}) {
+  final e = AppException.from(error);
+  final tr = translate ?? (k) => k.tr();
+  // easy_localization returns the key itself when it has no translation.
+  final has = exists ?? (k) => tr(k) != k;
+  if (e is ValidationException) {
+    final key = e.backendKey;
+    if (key != null && has(key)) return tr(key);
+    if (e.message != null) return e.message!;
+  }
+  return tr(e.messageKey);
+}
+
 class NetworkException extends AppException {
   const NetworkException();
   @override
@@ -85,8 +117,14 @@ class NotFoundException extends AppException {
 }
 
 class ValidationException extends AppException {
-  const ValidationException([this.message]);
+  const ValidationException([this.message, this.errorKey]);
   final String? message;
+
+  /// Backend `MessageType` name, when the backend sends it.
+  final String? errorKey;
+
+  String? get backendKey =>
+      errorKey == null ? null : 'errors.backend.$errorKey';
   @override
   String get messageKey => 'errors.validation';
 }

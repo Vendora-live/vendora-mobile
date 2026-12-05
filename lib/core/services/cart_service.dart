@@ -39,6 +39,19 @@ class CartService {
     return _parseCart(response.data);
   }
 
+  Future<Cart> applyCoupon(String code) async {
+    final response = await _dio.post(
+      Endpoints.couponApply,
+      data: {'code': code},
+    );
+    return _parseCart(response.data);
+  }
+
+  Future<Cart> removeCoupon() async {
+    final response = await _dio.delete(Endpoints.couponRemove);
+    return _parseCart(response.data);
+  }
+
   Future<void> clearCart() async {
     await _dio.delete(Endpoints.cartClear);
   }

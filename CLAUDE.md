@@ -48,5 +48,7 @@ features/shared      providers (auth, cart), widgets (login_prompt)
 - Review / store-review / refund sheets open via `lib/features/shared/sheets/show*Sheet(...)` so any screen can reuse them; keep the signatures.
 - `test/core/i18n_keys_test.dart` enforces EN = TR keys. Run `dart format` only on files you changed (formatting the whole tree rewrites ~20 untouched files).
 - Android: `MainActivity` must extend `FlutterFragmentActivity` and use an AppCompat/MaterialComponents theme for flutter_stripe.
-- Backend `GET /api/products` ignores `search` / `categoryId` / `storeId`.
+- Backend `GET /api/products` filters by `search` / `categoryId` (Phase 3 BE-3); `storeId` is still ignored (use `/api/products/store/{id}`).
+- Backend 400s carry `exception.errorKey`; show errors with `appExceptionText(e)` (uses `errors.backend.<KEY>` when translated, else the backend message).
+- Test code must not read files outside the repo (`../plans/...`): it breaks in worktrees and CI.
 - `.env*` files are gitignored and hold `BASE_URL` / `STRIPE_KEY` — never print or commit them.

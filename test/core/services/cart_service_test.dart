@@ -78,4 +78,38 @@ void main() {
     );
     await expectLater(service.getCart(), throwsA(isA<AppException>()));
   });
+
+  Map<String, dynamic> withCoupon() => {
+    'payload': {
+      ..._payload,
+      'appliedCouponCode': 'SAVE10',
+      'discountAmount': 135.08,
+      'finalTotal': 1215.67,
+    },
+  };
+
+  test(
+    'applyCoupon -> POST /api/coupons/apply {code}, returns the cart',
+    () async {
+      adapter.onPost(
+        '/api/coupons/apply',
+        (s) => s.reply(200, withCoupon()),
+        data: {'code': 'SAVE10'},
+      );
+      final cart = await service.applyCoupon('SAVE10');
+      expect(cart.appliedCouponCode, 'SAVE10');
+      expect(cart.discountAmount, 135.08);
+      expect(cart.effectiveTotal, 1215.67);
+    },
+  );
+
+  test(
+    'removeCoupon -> DELETE /api/coupons/remove, returns the cart',
+    () async {
+      adapter.onDelete('/api/coupons/remove', (s) => s.reply(200, ok()));
+      final cart = await service.removeCoupon();
+      expect(cart.appliedCouponCode, isNull);
+      expect(cart.effectiveTotal, 1350.75);
+    },
+  );
 }

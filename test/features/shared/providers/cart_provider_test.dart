@@ -240,4 +240,59 @@ void main() {
     expect(c.read(cartProvider).hasError, isFalse);
     expect(c.read(cartProvider).valueOrNull, isNull);
   });
+
+  group('coupon', () {
+    Cart couponCart() => Cart(
+      cartId: 'c1',
+      userId: 1,
+      total: 10,
+      discountedTotal: 9,
+      discountAmount: 1,
+      appliedCouponCode: 'SAVE10',
+    );
+
+    test('applyCoupon stores the returned cart and passes the code', () async {
+      when(() => cartService.getCart()).thenAnswer((_) async => _cart());
+      when(
+        () => cartService.applyCoupon('SAVE10'),
+      ).thenAnswer((_) async => couponCart());
+      final c = await loggedIn();
+      await c.read(cartProvider.future);
+
+      await c.read(cartProvider.notifier).applyCoupon('SAVE10');
+
+      final cart = c.read(cartProvider).valueOrNull;
+      expect(cart?.appliedCouponCode, 'SAVE10');
+      expect(cart?.effectiveTotal, 9);
+    });
+
+    test('applyCoupon failure rethrows and keeps the previous cart', () async {
+      when(() => cartService.getCart()).thenAnswer((_) async => _cart());
+      when(() => cartService.applyCoupon('NOPE')).thenThrow(_netError());
+      final c = await loggedIn();
+      await c.read(cartProvider.future);
+
+      await expectLater(
+        c.read(cartProvider.notifier).applyCoupon('NOPE'),
+        throwsA(isA<DioException>()),
+      );
+
+      final s = c.read(cartProvider);
+      expect(s.hasError, isFalse);
+      expect(s.valueOrNull?.appliedCouponCode, isNull);
+      expect(s.valueOrNull?.itemCount, 1);
+    });
+
+    test('removeCoupon stores the returned cart without the coupon', () async {
+      when(() => cartService.getCart()).thenAnswer((_) async => couponCart());
+      when(() => cartService.removeCoupon()).thenAnswer((_) async => _cart());
+      final c = await loggedIn();
+      await c.read(cartProvider.future);
+
+      await c.read(cartProvider.notifier).removeCoupon();
+
+      expect(c.read(cartProvider).valueOrNull?.appliedCouponCode, isNull);
+      verify(() => cartService.removeCoupon()).called(1);
+    });
+  });
 }

@@ -37,6 +37,11 @@ class CartNotifier extends AsyncNotifier<Cart?> {
   Future<void> removeItem(int itemId) =>
       _mutate(() => _service.removeItem(itemId));
 
+  Future<void> applyCoupon(String code) =>
+      _mutate(() => _service.applyCoupon(code));
+
+  Future<void> removeCoupon() => _mutate(_service.removeCoupon);
+
   Future<void> clear() => _mutate(() async {
     await _service.clearCart();
     return null;

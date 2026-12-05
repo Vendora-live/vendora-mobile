@@ -116,6 +116,44 @@ void main() {
   );
   AppButton payButton(WidgetTester t) => t.widget<AppButton>(payCta());
 
+  testWidgets('discounted cart: discount line and struck-through old total', (
+    t,
+  ) async {
+    when(() => cart.getCart()).thenAnswer(
+      (_) async => Cart(
+        cartId: 'c',
+        userId: 1,
+        total: 100,
+        discountedTotal: 90,
+        discountAmount: 10,
+        appliedCouponCode: 'SAVE10',
+        items: [
+          CartItem(
+            itemId: 1,
+            productId: 1,
+            productName: 'Mug',
+            unitPrice: 100,
+            quantity: 1,
+          ),
+        ],
+      ),
+    );
+    await pump(t, [_a1]);
+    await t.pumpAndSettle();
+
+    expect(find.byKey(const Key('checkout.discount')), findsOneWidget);
+    expect(find.byKey(const Key('cart.total.old')), findsOneWidget);
+    expect(find.text('-₺10.00'), findsOneWidget);
+    expect(find.text('₺90.00'), findsWidgets);
+  });
+
+  testWidgets('no discount: no discount line, no old total', (t) async {
+    await pump(t, [_a1]);
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('checkout.discount')), findsNothing);
+    expect(find.byKey(const Key('cart.total.old')), findsNothing);
+  });
+
   testWidgets('no addresses: add-address action shown and Pay disabled', (
     t,
   ) async {

@@ -149,7 +149,16 @@
     "notFound": "Aradığınız şey bulunamadı.",
     "validation": "İsteğinizdeki bir bilgi geçerli değil.",
     "server": "Sunucu hatası. Lütfen daha sonra tekrar deneyin.",
-    "unknown": "Bir şeyler ters gitti. Lütfen tekrar deneyin."
+    "unknown": "Bir şeyler ters gitti. Lütfen tekrar deneyin.",
+    "backend": {
+      "COUPON_NOT_FOUND": "Bu kupon bulunamadı. Kodu kontrol edip tekrar dene.",
+      "COUPON_EXPIRED": "Bu kuponun süresi dolmuş.",
+      "COUPON_USAGE_LIMIT_REACHED": "Bu kuponun kullanım limiti dolmuş.",
+      "COUPON_ALREADY_USED": "Bu kuponu daha önce kullandın.",
+      "COUPON_MIN_ORDER_NOT_MET": "Sepet tutarın bu kuponun minimum tutarına ulaşmıyor.",
+      "COUPON_INACTIVE": "Bu kupon artık geçerli değil.",
+      "VALIDATION_ERROR": "Bazı bilgiler geçersiz. Kontrol edip tekrar dene."
+    }
   },
   "common": {
     "empty": "Henüz burada bir şey yok",
@@ -229,5 +238,12 @@
     "resetTitle": "Yeni şifre belirle",
     "inboxTitle": "Gelen kutunu kontrol et"
   },
-  "coupon": {}
+  "coupon": {
+    "label": "Kupon kodu",
+    "hint": "Kodu gir",
+    "apply": "Uygula",
+    "applied": "Kupon uygulandı",
+    "remove": "Kuponu kaldır",
+    "discountLine": "Kupon ({})"
+  }
 }

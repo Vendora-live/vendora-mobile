@@ -104,4 +104,91 @@ void main() {
       expect(map(null).message, isNull);
     });
   });
+
+  group('400 backend errorKey (BE-3)', () {
+    ValidationException map(Object? data) =>
+        AppException.from(_status(400, data)) as ValidationException;
+
+    test('reads exception.errorKey', () {
+      final e = map({
+        'exception': {
+          'message': 'This coupon has expired.',
+          'errorKey': 'COUPON_EXPIRED',
+        },
+      });
+      expect(e.errorKey, 'COUPON_EXPIRED');
+      expect(e.message, 'This coupon has expired.');
+      expect(e.backendKey, 'errors.backend.COUPON_EXPIRED');
+    });
+    test('null when the backend sends no errorKey (today)', () {
+      final e = map({
+        'exception': {'message': 'x'},
+      });
+      expect(e.errorKey, isNull);
+      expect(e.backendKey, isNull);
+    });
+    test('blank or non-string errorKey is ignored', () {
+      expect(
+        map({
+          'exception': {'message': 'x', 'errorKey': ''},
+        }).errorKey,
+        isNull,
+      );
+      expect(
+        map({
+          'exception': {'message': 'x', 'errorKey': 5},
+        }).errorKey,
+        isNull,
+      );
+    });
+  });
+
+  group('appExceptionText', () {
+    final expired = AppException.from(
+      _status(400, {
+        'exception': {'message': 'Expired!', 'errorKey': 'COUPON_EXPIRED'},
+      }),
+    );
+
+    test('uses the translated errors.backend.<KEY> when it exists', () {
+      final text = appExceptionText(
+        expired,
+        exists: (k) => k == 'errors.backend.COUPON_EXPIRED',
+        translate: (k) => 'tr:$k',
+      );
+      expect(text, 'tr:errors.backend.COUPON_EXPIRED');
+    });
+    test(
+      'falls back to the backend message when the key is not translated',
+      () {
+        final text = appExceptionText(
+          expired,
+          exists: (_) => false,
+          translate: (k) => 'tr:$k',
+        );
+        expect(text, 'Expired!');
+      },
+    );
+    test('falls back to the backend message when there is no errorKey', () {
+      final e = AppException.from(
+        _status(400, {
+          'exception': {'message': 'Plain'},
+        }),
+      );
+      expect(
+        appExceptionText(e, exists: (_) => true, translate: (k) => 'tr:$k'),
+        'Plain',
+      );
+    });
+    test('non-validation errors use their messageKey', () {
+      expect(
+        appExceptionText(
+          const NetworkException(),
+          exists: (_) => false,
+          translate: (k) => 'tr:$k',
+        ),
+        'tr:errors.network',
+      );
+    });
+  });
 }

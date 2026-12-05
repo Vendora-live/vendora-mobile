@@ -55,7 +55,7 @@ void screenGolden(
   Widget Function() screen, {
   List<Override> overrides = const [],
   double height = 720,
-  List<String> extraI18n = const ['../plans/phase-2-task3-i18n.json'],
+  List<String> extraI18n = const [],
 }) {
   setUpAll(() async {
     SharedPreferences.setMockInitialValues({});
