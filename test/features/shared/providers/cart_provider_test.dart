@@ -18,22 +18,24 @@ class MockCartService extends Mock implements CartService {}
 class MockAuthService extends Mock implements AuthService {}
 
 Cart _cart({int userId = 1, int qty = 1}) => Cart(
-      cartId: 'c$userId',
-      userId: userId,
-      total: 10.0 * qty,
-      items: [
-        CartItem(
-            itemId: 7,
-            productId: 3,
-            productName: 'Mug',
-            unitPrice: 10,
-            quantity: qty),
-      ],
-    );
+  cartId: 'c$userId',
+  userId: userId,
+  total: 10.0 * qty,
+  items: [
+    CartItem(
+      itemId: 7,
+      productId: 3,
+      productName: 'Mug',
+      unitPrice: 10,
+      quantity: qty,
+    ),
+  ],
+);
 
 DioException _netError() => DioException(
-    requestOptions: RequestOptions(path: '/cart'),
-    type: DioExceptionType.connectionError);
+  requestOptions: RequestOptions(path: '/cart'),
+  type: DioExceptionType.connectionError,
+);
 
 void main() {
   late MockCartService cartService;
@@ -41,11 +43,13 @@ void main() {
   late FakeTokenStorage tokens;
 
   ProviderContainer makeContainer() {
-    final c = ProviderContainer(overrides: [
-      cartServiceProvider.overrideWithValue(cartService),
-      authServiceProvider.overrideWithValue(authService),
-      tokenStorageProvider.overrideWithValue(tokens),
-    ]);
+    final c = ProviderContainer(
+      overrides: [
+        cartServiceProvider.overrideWithValue(cartService),
+        authServiceProvider.overrideWithValue(authService),
+        tokenStorageProvider.overrideWithValue(tokens),
+      ],
+    );
     addTearDown(c.dispose);
     return c;
   }
@@ -68,7 +72,10 @@ void main() {
     when(() => cartService.getCart()).thenThrow(_netError());
     final c = await loggedIn();
 
-    await expectLater(c.read(cartProvider.future), throwsA(isA<DioException>()));
+    await expectLater(
+      c.read(cartProvider.future),
+      throwsA(isA<DioException>()),
+    );
 
     final s = c.read(cartProvider);
     expect(s.hasError, isTrue);
@@ -117,8 +124,10 @@ void main() {
     final c = await loggedIn();
     await c.read(cartProvider.future);
 
-    await expectLater(c.read(cartProvider.notifier).removeItem(7),
-        throwsA(isA<DioException>()));
+    await expectLater(
+      c.read(cartProvider.notifier).removeItem(7),
+      throwsA(isA<DioException>()),
+    );
 
     final s = c.read(cartProvider);
     expect(s.hasError, isFalse);
@@ -127,8 +136,9 @@ void main() {
 
   test('addItem keeps its signature and stores the returned cart', () async {
     when(() => cartService.getCart()).thenAnswer((_) async => _cart());
-    when(() => cartService.addToCart(3, 2))
-        .thenAnswer((_) async => _cart(qty: 3));
+    when(
+      () => cartService.addToCart(3, 2),
+    ).thenAnswer((_) async => _cart(qty: 3));
     final c = await loggedIn();
     await c.read(cartProvider.future);
 
@@ -163,8 +173,7 @@ void main() {
     expect(c.read(cartProvider).valueOrNull?.itemCount, 1);
   });
 
-  test('after logout the provider no longer holds the previous cart',
-      () async {
+  test('after logout the provider no longer holds the previous cart', () async {
     when(() => cartService.getCart()).thenAnswer((_) async => _cart());
     final c = await loggedIn();
     await c.read(cartProvider.future);
@@ -186,8 +195,7 @@ void main() {
     expect(await c.read(cartProvider.future), isNull);
   });
 
-  test('mutation finishing after logout does not write the old cart',
-      () async {
+  test('mutation finishing after logout does not write the old cart', () async {
     when(() => cartService.getCart()).thenAnswer((_) async => _cart());
     final gate = Completer<Cart>();
     when(() => cartService.addToCart(3, 1)).thenAnswer((_) => gate.future);
@@ -204,8 +212,7 @@ void main() {
     expect(c.read(cartItemCountProvider), 0);
   });
 
-  test('mutation failing after logout does not restore the old cart',
-      () async {
+  test('mutation failing after logout does not restore the old cart', () async {
     when(() => cartService.getCart()).thenAnswer((_) async => _cart());
     final gate = Completer<Cart>();
     when(() => cartService.addToCart(3, 1)).thenAnswer((_) => gate.future);

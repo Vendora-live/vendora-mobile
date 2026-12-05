@@ -37,6 +37,11 @@ void main() {
         });
       });
 
+      test('$name: favorite heart (icon) >= 3:1 on card and bg', () {
+        expect(contrastRatio(t.favorite, t.card), greaterThanOrEqualTo(3));
+        expect(contrastRatio(t.favorite, t.bg), greaterThanOrEqualTo(3));
+      });
+
       test('$name: category tile fg on bg', () {
         expect(t.tiles, hasLength(6));
         for (var i = 0; i < t.tiles.length; i++) {
@@ -88,6 +93,19 @@ void main() {
     expect(l.cardShadow.first.offset, const Offset(0, 4));
     expect(l.floatingShadow.first.blurRadius, 30);
     expect(l.floatingShadow.first.offset, const Offset(0, 10));
+  });
+
+  test('phase 3 tokens: rating star + favorite heart', () {
+    final l = VendoraTokens.light, d = VendoraTokens.dark;
+    // Light yellow star in both modes (decorative: the number carries the value).
+    expect(l.rating, const Color(0xFFFBBF24));
+    expect(d.rating, const Color(0xFFFBBF24));
+    expect(l.favorite, const Color(0xFFE11D48));
+    expect(d.favorite, const Color(0xFFFB7185));
+    final c = l.copyWith(rating: Colors.black, favorite: Colors.white);
+    expect(c.rating, Colors.black);
+    expect(c.favorite, Colors.white);
+    expect(l.lerp(d, 1).favorite, d.favorite);
   });
 
   test('copyWith and lerp', () {

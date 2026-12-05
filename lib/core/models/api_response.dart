@@ -19,8 +19,9 @@ class ApiResponse<T> {
   ) {
     return ApiResponse(
       status: json['status'] ?? 500,
-      payload:
-          json['payload'] != null && fromJsonT != null ? fromJsonT(json['payload']) : null,
+      payload: json['payload'] != null && fromJsonT != null
+          ? fromJsonT(json['payload'])
+          : null,
       errorMessage: json['errorMessage'],
       message: json['message'],
     );

@@ -7,7 +7,7 @@ class SafeLogInterceptor extends Interceptor {
   late final LogInterceptor _inner;
 
   SafeLogInterceptor({void Function(Object)? logPrint})
-      : _logPrint = logPrint ?? print {
+    : _logPrint = logPrint ?? print {
     _inner = LogInterceptor(
       requestBody: true,
       responseBody: true,
@@ -44,7 +44,8 @@ class SafeLogInterceptor extends Interceptor {
   void onError(DioException err, ErrorInterceptorHandler handler) {
     if (_isAuth(err.requestOptions)) {
       _logPrint(
-          '<-- ${err.response?.statusCode ?? err.type.name} ${err.requestOptions.path}');
+        '<-- ${err.response?.statusCode ?? err.type.name} ${err.requestOptions.path}',
+      );
       handler.next(err);
     } else {
       _inner.onError(err, handler);

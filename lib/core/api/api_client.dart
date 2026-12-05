@@ -8,11 +8,11 @@ import 'endpoints.dart';
 import 'safe_log_interceptor.dart';
 
 BaseOptions _baseOptions() => BaseOptions(
-      baseUrl: Endpoints.baseUrl,
-      connectTimeout: const Duration(seconds: 15),
-      receiveTimeout: const Duration(seconds: 15),
-      headers: {'Content-Type': 'application/json'},
-    );
+  baseUrl: Endpoints.baseUrl,
+  connectTimeout: const Duration(seconds: 15),
+  receiveTimeout: const Duration(seconds: 15),
+  headers: {'Content-Type': 'application/json'},
+);
 
 /// Plain client for the refresh call: same base URL, no AuthInterceptor.
 final refreshDioProvider = Provider<Dio>((ref) => Dio(_baseOptions()));
@@ -20,16 +20,18 @@ final refreshDioProvider = Provider<Dio>((ref) => Dio(_baseOptions()));
 final Provider<Dio> dioProvider = Provider<Dio>((ref) {
   final dio = Dio(_baseOptions());
 
-  dio.interceptors.add(AuthInterceptor(
-    dio: dio,
-    refreshDio: ref.read(refreshDioProvider),
-    storage: ref.read(tokenStorageProvider),
-    onSessionExpired: () {
-      try {
-        ref.read(authProvider.notifier).clearSession();
-      } catch (_) {}
-    },
-  ));
+  dio.interceptors.add(
+    AuthInterceptor(
+      dio: dio,
+      refreshDio: ref.read(refreshDioProvider),
+      storage: ref.read(tokenStorageProvider),
+      onSessionExpired: () {
+        try {
+          ref.read(authProvider.notifier).clearSession();
+        } catch (_) {}
+      },
+    ),
+  );
   if (kDebugMode) dio.interceptors.add(SafeLogInterceptor());
 
   return dio;

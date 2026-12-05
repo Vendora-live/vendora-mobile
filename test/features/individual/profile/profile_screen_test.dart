@@ -18,6 +18,13 @@ class _EmptyLoader extends AssetLoader {
   Future<Map<String, dynamic>> load(String path, Locale locale) async => {};
 }
 
+const _phase3Targets = [
+  '/individual/wishlist',
+  '/individual/refunds',
+  '/individual/track',
+  '/individual/stores',
+];
+
 class _Host extends ConsumerWidget {
   const _Host();
   @override
@@ -29,7 +36,11 @@ class _Host extends ConsumerWidget {
     localizationsDelegates: context.localizationDelegates,
     supportedLocales: context.supportedLocales,
     routerConfig: GoRouter(
-      routes: [GoRoute(path: '/', builder: (_, _) => const ProfileScreen())],
+      routes: [
+        GoRoute(path: '/', builder: (_, _) => const ProfileScreen()),
+        for (final p in _phase3Targets)
+          GoRoute(path: p, builder: (_, _) => Text('page:$p')),
+      ],
     ),
   );
 }
@@ -49,6 +60,16 @@ void main() {
     await EasyLocalization.ensureInitialized();
   });
 
+  // The menu grew in Phase 3: scroll lower items into view before using them.
+  Future<void> reveal(WidgetTester t, Finder f) async {
+    await t.scrollUntilVisible(
+      f,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await t.pumpAndSettle();
+  }
+
   ThemeMode mode(WidgetTester t) =>
       t.widget<MaterialApp>(find.byType(MaterialApp)).themeMode!;
 
@@ -60,6 +81,7 @@ void main() {
     await t.pumpWidget(_app());
     await t.pumpAndSettle();
     expect(find.text('a@b.c'), findsOneWidget);
+    await reveal(t, find.widgetWithText(AppButton, 'profile.logout'));
     final logout = t.widget<AppButton>(
       find.widgetWithText(AppButton, 'profile.logout'),
     );
@@ -73,6 +95,7 @@ void main() {
     await t.pumpAndSettle();
     expect(mode(t), ThemeMode.system);
 
+    await reveal(t, find.byKey(const Key('settings.theme.dark')));
     await t.tap(find.byKey(const Key('settings.theme.dark')));
     await t.pumpAndSettle();
 
@@ -82,6 +105,7 @@ void main() {
       'dark',
     );
 
+    await reveal(t, find.byKey(const Key('settings.theme.light')));
     await t.tap(find.byKey(const Key('settings.theme.light')));
     await t.pumpAndSettle();
     expect(mode(t), ThemeMode.light);
@@ -93,6 +117,7 @@ void main() {
     final ctx = t.element(find.byType(ProfileScreen));
     expect(ctx.locale, const Locale('en'));
 
+    await reveal(t, find.byKey(const Key('settings.language.tr')));
     await t.tap(find.byKey(const Key('settings.language.tr')));
     await t.pumpAndSettle();
 
@@ -125,5 +150,27 @@ void main() {
       ),
       findsOneWidget,
     );
+  });
+
+  testWidgets('Phase 3 rows open wishlist, refunds, tracking and stores', (
+    t,
+  ) async {
+    t.view.physicalSize = const Size(800, 2800);
+    addTearDown(t.view.resetPhysicalSize);
+    final rows = {
+      'profile.myWishlist': '/individual/wishlist',
+      'profile.myRefunds': '/individual/refunds',
+      'profile.trackPackage': '/individual/track',
+      'profile.stores': '/individual/stores',
+    };
+    for (final e in rows.entries) {
+      // Fresh app per row (the previous tap left us on the target page).
+      await t.pumpWidget(KeyedSubtree(key: UniqueKey(), child: _app()));
+      await t.pumpAndSettle();
+      await reveal(t, find.text(e.key));
+      await t.tap(find.text(e.key));
+      await t.pumpAndSettle();
+      expect(find.text('page:${e.value}'), findsOneWidget, reason: e.key);
+    }
   });
 }

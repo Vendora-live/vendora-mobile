@@ -11,24 +11,50 @@ DioException _status(int code, [Object? data]) {
   );
 }
 
-DioException _type(DioExceptionType t) =>
-    DioException(requestOptions: RequestOptions(path: '/x'), type: t);
+DioException _type(DioExceptionType t) => DioException(
+  requestOptions: RequestOptions(path: '/x'),
+  type: t,
+);
 
 void main() {
   group('AppException.from', () {
     final cases = <String, (Object, Type, String)>{
-      'connectionError': (_type(DioExceptionType.connectionError), NetworkException, 'errors.network'),
-      'connectionTimeout': (_type(DioExceptionType.connectionTimeout), RequestTimeoutException, 'errors.timeout'),
-      'sendTimeout': (_type(DioExceptionType.sendTimeout), RequestTimeoutException, 'errors.timeout'),
-      'receiveTimeout': (_type(DioExceptionType.receiveTimeout), RequestTimeoutException, 'errors.timeout'),
+      'connectionError': (
+        _type(DioExceptionType.connectionError),
+        NetworkException,
+        'errors.network',
+      ),
+      'connectionTimeout': (
+        _type(DioExceptionType.connectionTimeout),
+        RequestTimeoutException,
+        'errors.timeout',
+      ),
+      'sendTimeout': (
+        _type(DioExceptionType.sendTimeout),
+        RequestTimeoutException,
+        'errors.timeout',
+      ),
+      'receiveTimeout': (
+        _type(DioExceptionType.receiveTimeout),
+        RequestTimeoutException,
+        'errors.timeout',
+      ),
       '400': (_status(400), ValidationException, 'errors.validation'),
       '401': (_status(401), UnauthorizedException, 'errors.unauthorized'),
       '403': (_status(403), ForbiddenException, 'errors.forbidden'),
       '404': (_status(404), NotFoundException, 'errors.notFound'),
       '500': (_status(500), ServerException, 'errors.server'),
       '503': (_status(503), ServerException, 'errors.server'),
-      'cancel': (_type(DioExceptionType.cancel), UnknownException, 'errors.unknown'),
-      'plain Exception': (Exception('boom'), UnknownException, 'errors.unknown'),
+      'cancel': (
+        _type(DioExceptionType.cancel),
+        UnknownException,
+        'errors.unknown',
+      ),
+      'plain Exception': (
+        Exception('boom'),
+        UnknownException,
+        'errors.unknown',
+      ),
       'StateError': (StateError('x'), UnknownException, 'errors.unknown'),
     };
     cases.forEach((name, c) {
@@ -50,7 +76,10 @@ void main() {
         AppException.from(_status(400, data)) as ValidationException;
 
     test('reads exception.message string (ApiError shape)', () {
-      final e = map({'status': 400, 'exception': {'message': 'Out of stock'}});
+      final e = map({
+        'status': 400,
+        'exception': {'message': 'Out of stock'},
+      });
       expect(e.message, 'Out of stock');
     });
     test('reads top-level message', () {
@@ -62,8 +91,10 @@ void main() {
     test('joins field errors map from @Valid failures', () {
       final e = map({
         'exception': {
-          'message': {'email': ['must not be blank', 'invalid']}
-        }
+          'message': {
+            'email': ['must not be blank', 'invalid'],
+          },
+        },
       });
       expect(e.message, 'must not be blank, invalid');
     });

@@ -5,7 +5,9 @@ class AppConfig {
   );
 
   /// Set via `--dart-define=STRIPE_KEY=pk_test_...` (no default on purpose).
-  static const String stripePublishableKey = String.fromEnvironment('STRIPE_KEY');
+  static const String stripePublishableKey = String.fromEnvironment(
+    'STRIPE_KEY',
+  );
 
   static bool shouldInitStripe({required String key, required bool isMobile}) =>
       isMobile && key.isNotEmpty;

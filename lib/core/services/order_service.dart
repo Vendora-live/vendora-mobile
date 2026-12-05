@@ -15,11 +15,14 @@ class OrderService {
 
   OrderService(this._dio);
 
-  Future<PageableResponse<Order>> getOrders({int page = 0, int size = 10}) async {
-    final response = await _dio.get(Endpoints.orders, queryParameters: {
-      'pageNumber': page,
-      'pageSize': size,
-    });
+  Future<PageableResponse<Order>> getOrders({
+    int page = 0,
+    int size = 10,
+  }) async {
+    final response = await _dio.get(
+      Endpoints.orders,
+      queryParameters: {'pageNumber': page, 'pageSize': size},
+    );
     final body = response.data as Map<String, dynamic>;
     final payload = body['payload'] as Map<String, dynamic>?;
     if (payload == null) throw const UnknownException();
@@ -35,7 +38,10 @@ class OrderService {
   }
 
   Future<Order> createOrder(CreateOrderRequest request) async {
-    final response = await _dio.post(Endpoints.createOrder, data: request.toJson());
+    final response = await _dio.post(
+      Endpoints.createOrder,
+      data: request.toJson(),
+    );
     final body = response.data as Map<String, dynamic>;
     final payload = body['payload'] as Map<String, dynamic>?;
     if (payload == null) throw const UnknownException();

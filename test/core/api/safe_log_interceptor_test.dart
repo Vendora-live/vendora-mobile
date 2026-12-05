@@ -13,23 +13,29 @@ void main() {
     final adapter = DioAdapter(dio: dio);
     dio.httpClientAdapter = adapter;
     adapter.onPost(
-        '/api/auth/mobile/login',
-        (s) => s.reply(200, {
-              'payload': {
-                'accessToken': 'SECRET-ACCESS',
-                'refreshToken': 'SECRET-REFRESH'
-              }
-            }),
-        data: Matchers.any);
-    adapter.onPost('/api/products', (s) => s.reply(200, {'name': 'visible-body'}),
-        data: Matchers.any);
+      '/api/auth/mobile/login',
+      (s) => s.reply(200, {
+        'payload': {
+          'accessToken': 'SECRET-ACCESS',
+          'refreshToken': 'SECRET-REFRESH',
+        },
+      }),
+      data: Matchers.any,
+    );
+    adapter.onPost(
+      '/api/products',
+      (s) => s.reply(200, {'name': 'visible-body'}),
+      data: Matchers.any,
+    );
     dio.interceptors.add(SafeLogInterceptor(logPrint: (o) => logs.add('$o')));
   });
 
   test('never logs headers or bodies of /api/auth/* requests', () async {
-    await dio.post('/api/auth/mobile/login',
-        data: {'email': 'a@b.c', 'password': 'hunter2'},
-        options: Options(headers: {'Authorization': 'Bearer SECRET-HEADER'}));
+    await dio.post(
+      '/api/auth/mobile/login',
+      data: {'email': 'a@b.c', 'password': 'hunter2'},
+      options: Options(headers: {'Authorization': 'Bearer SECRET-HEADER'}),
+    );
 
     final all = logs.join('\n');
     expect(all, isNot(contains('hunter2')));
@@ -40,9 +46,11 @@ void main() {
   });
 
   test('logs bodies of non-auth requests but never request headers', () async {
-    await dio.post('/api/products',
-        data: {'q': 1},
-        options: Options(headers: {'Authorization': 'Bearer SECRET-HEADER'}));
+    await dio.post(
+      '/api/products',
+      data: {'q': 1},
+      options: Options(headers: {'Authorization': 'Bearer SECRET-HEADER'}),
+    );
 
     final all = logs.join('\n');
     expect(all, contains('visible-body'));

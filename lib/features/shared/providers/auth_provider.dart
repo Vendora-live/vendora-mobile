@@ -83,9 +83,13 @@ class AuthNotifier extends StateNotifier<UserMeta?> {
   void clearSession() => state = null;
 }
 
-final StateNotifierProvider<AuthNotifier, UserMeta?> authProvider = StateNotifierProvider<AuthNotifier, UserMeta?>((ref) {
-  return AuthNotifier(ref.watch(authServiceProvider), ref.watch(tokenStorageProvider));
-});
+final StateNotifierProvider<AuthNotifier, UserMeta?> authProvider =
+    StateNotifierProvider<AuthNotifier, UserMeta?>((ref) {
+      return AuthNotifier(
+        ref.watch(authServiceProvider),
+        ref.watch(tokenStorageProvider),
+      );
+    });
 
 /// Init tamamlanana kadar AsyncLoading, sonra AsyncData`<void>`.
 /// Router bunu bekler, init bitince refresh tetikler.
@@ -93,4 +97,6 @@ final authInitProvider = FutureProvider<void>((ref) {
   return ref.read(authProvider.notifier).initFuture;
 });
 
-final isLoggedInProvider = Provider<bool>((ref) => ref.watch(authProvider) != null);
+final isLoggedInProvider = Provider<bool>(
+  (ref) => ref.watch(authProvider) != null,
+);

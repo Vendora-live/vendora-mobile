@@ -38,9 +38,9 @@ class CartNotifier extends AsyncNotifier<Cart?> {
       _mutate(() => _service.removeItem(itemId));
 
   Future<void> clear() => _mutate(() async {
-        await _service.clearCart();
-        return null;
-      });
+    await _service.clearCart();
+    return null;
+  });
 
   int? get _userId => ref.read(authProvider)?.userId;
 
@@ -61,8 +61,9 @@ class CartNotifier extends AsyncNotifier<Cart?> {
   }
 }
 
-final cartProvider =
-    AsyncNotifierProvider<CartNotifier, Cart?>(CartNotifier.new);
+final cartProvider = AsyncNotifierProvider<CartNotifier, Cart?>(
+  CartNotifier.new,
+);
 
 final cartItemCountProvider = Provider<int>((ref) {
   return ref.watch(cartProvider).valueOrNull?.itemCount ?? 0;

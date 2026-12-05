@@ -1,28 +1,28 @@
 # Vendora Design System — Master
 
 > Source of truth for mobile UI. Page rules in `design-system/vendora/pages/<page>.md` override this file.
-> Persisted with ui-ux-pro-max, then edited to match `plans/phase-2.md` (the generator's green/orange palette is NOT used; indigo brand stays).
+> Persisted with ui-ux-pro-max, then edited to match `plans/phase-2.md`; restyled to teal in the v2 pass (`design/phase-2-v2.html`). Phase 3 additions: `design/phase-3-screens.html`.
 > Code: `lib/core/theme/vendora_tokens.dart` (`context.tokens`), `app_theme.dart`.
-> Direction: "soft modern" UI + coloured category tiles. Reference: `design/phase-2-final.html`. Light and dark have equal weight.
+> Direction: "soft modern" UI, rounder v2 shapes, coloured category tiles. Light and dark have equal weight. `vendora_tokens.dart` wins if this file disagrees.
 
-## Colours (light / dark)
+## Colours (light / dark) — v2 teal (2026-12-05) + Phase 3 tokens
 
 | Token | Light | Dark | Use |
 |---|---|---|---|
-| primary | `#4F46E5` | `#8C87FF` | CTA, links, focus |
-| onPrimary | `#FFFFFF` | `#111024` | text on primary |
-| bg | `#F7F7FC` | `#111024` | screen background |
-| card | `#FFFFFF` | `#1B1A33` | cards, inputs, bars |
-| soft | `#EEF0FF` | `#26244A` | chips, selected, image placeholder |
-| softFg | `#3730A3` | `#C7C4FF` | text/icons on soft |
-| fg | `#1E1B3A` | `#F0EFFF` | primary text |
-| muted | `#5F5C7D` | `#A19FC2` | secondary text |
-| line | `#EBEAF5` | `#2A2847` | 1px borders, dividers |
+| primary | `#0F766E` | `#2DD4BF` | CTA, links, focus |
+| onPrimary | `#FFFFFF` | `#0F1115` | text on primary |
+| bg | `#F6F7F9` | `#0F1115` | screen background |
+| card | `#FFFFFF` | `#181B21` | cards, inputs, bars |
+| soft | `#E3F4F1` | `#0F2E2B` | chips, selected, image placeholder |
+| softFg | `#115E59` | `#99F6E4` | text/icons on soft |
+| fg | `#14161B` | `#F3F4F6` | primary text |
+| muted | `#5D6270` | `#A3A8B4` | secondary text, empty stars |
+| line | `#ECEEF2` | `#262A32` | 1px borders, dividers |
 | hot | `#C2410C` | `#FB923C` | cart badge, urgency |
 | ok | `#15803D` | `#4ADE80` | success |
 | error | `#DC2626` | `#F87171` | errors, destructive |
-
-Corporate accent amber `#D97706` (`AppColors.corpAccent`) is reserved for Phase 4.
+| rating | `#FBBF24` | `#FBBF24` | filled rating star (decorative; the number carries the value) |
+| favorite | `#E11D48` | `#FB7185` | active favourite heart |
 
 Category tiles (bg / fg), light then dark:
 
@@ -46,7 +46,7 @@ All text/background pairs are tested >= 4.5:1 in both modes (`test/core/theme/ve
 ## Spacing, radius, elevation
 
 - Spacing (4-pt): 4, 6, 8, 10, 12, 16, 20, 24, 32. Screen edge padding 16; grid gap 10.
-- Radius: chip / qty 12 · card / tile / image 14 · input / search 12 · button 14 · floating nav / buy bar / sheet 20 · pill 999.
+- Radius (v2): card 22 · image inset 17 · gallery 30 · input 16 · sheet 24 · chip / qty / button / floating bar / pill / category tile = stadium (999).
 - Elevation: cards = 1px `line` border, no shadow. Floating nav and buy bar = one soft shadow (`floatingShadow`).
 
 ## Component sizes (dp)
@@ -71,4 +71,6 @@ All text/background pairs are tested >= 4.5:1 in both modes (`test/core/theme/ve
 - Pressed feedback 80-150 ms, no layout shift; transitions 150-250 ms; respect reduced motion.
 - No emoji icons. Respect safe areas (floating bars sit above the system nav).
 - Prices through one `PriceText` widget (`intl` NumberFormat.currency, symbol `₺`).
-- Bottom nav: 4 tabs (Explore, Cart, Orders, Account).
+- Bottom nav: 5 tabs (Explore, Cart, Favorites, Orders, Account) — Phase 3 user ruling.
+- Ratings: `StarRating` (display: full/half/empty, or `.compact` = one star + number) and `StarRatingInput` (tap the n-th star → stars 1…n fill; each star >= 48dp).
+- Favourite heart: top-left of every product card image, outline → filled `favorite` red on tap (optimistic); top-right on product detail (back button is top-left).

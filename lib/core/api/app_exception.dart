@@ -36,7 +36,8 @@ sealed class AppException implements Exception {
 /// Backend 400 body: `{status, exception: {message: String | {field: [msgs]}}}`.
 String? _backendMessage(Object? data) {
   if (data is! Map) return null;
-  final raw = (data['exception'] is Map
+  final raw =
+      (data['exception'] is Map
           ? (data['exception'] as Map)['message']
           : null) ??
       data['message'] ??

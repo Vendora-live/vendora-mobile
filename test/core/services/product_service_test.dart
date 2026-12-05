@@ -5,17 +5,21 @@ import 'package:vendora_mobile/core/services/product_service.dart';
 
 // Backend RestPageableEntity: content, pageNumber, pageSize, totalElement
 // (singular, no totalPages).
-Map<String, dynamic> _page({int pageNumber = 0, int pageSize = 20, int total = 45}) => {
-      'status': 200,
-      'payload': {
-        'content': [
-          {'id': 1, 'name': 'Lamp', 'unitPrice': 9.5, 'stockQuantity': 2},
-        ],
-        'pageNumber': pageNumber,
-        'pageSize': pageSize,
-        'totalElement': total,
-      },
-    };
+Map<String, dynamic> _page({
+  int pageNumber = 0,
+  int pageSize = 20,
+  int total = 45,
+}) => {
+  'status': 200,
+  'payload': {
+    'content': [
+      {'id': 1, 'name': 'Lamp', 'unitPrice': 9.5, 'stockQuantity': 2},
+    ],
+    'pageNumber': pageNumber,
+    'pageSize': pageSize,
+    'totalElement': total,
+  },
+};
 
 void main() {
   late Dio dio;
@@ -29,20 +33,23 @@ void main() {
     service = ProductService(dio);
   });
 
-  test('getProducts sends RestPageableRequest params and search/category', () async {
-    adapter.onGet(
-      '/api/products',
-      (s) => s.reply(200, _page()),
-      queryParameters: {
-        'pageNumber': 0,
-        'pageSize': 20,
-        'search': 'lamp',
-        'categoryId': 4,
-      },
-    );
-    final res = await service.getProducts(search: 'lamp', categoryId: 4);
-    expect(res.content.single.name, 'Lamp');
-  });
+  test(
+    'getProducts sends RestPageableRequest params and search/category',
+    () async {
+      adapter.onGet(
+        '/api/products',
+        (s) => s.reply(200, _page()),
+        queryParameters: {
+          'pageNumber': 0,
+          'pageSize': 20,
+          'search': 'lamp',
+          'categoryId': 4,
+        },
+      );
+      final res = await service.getProducts(search: 'lamp', categoryId: 4);
+      expect(res.content.single.name, 'Lamp');
+    },
+  );
 
   test('getProducts omits empty search and null category', () async {
     adapter.onGet(
@@ -54,18 +61,32 @@ void main() {
     expect(res.pageNumber, 1);
   });
 
-  test('getProducts derives totalPages/totalElements from backend totalElement', () async {
-    adapter.onGet('/api/products', (s) => s.reply(200, _page(total: 45)),
-        queryParameters: {'pageNumber': 0, 'pageSize': 20});
-    final res = await service.getProducts();
-    expect(res.totalElements, 45);
-    expect(res.totalPages, 3);
-  });
+  test(
+    'getProducts derives totalPages/totalElements from backend totalElement',
+    () async {
+      adapter.onGet(
+        '/api/products',
+        (s) => s.reply(200, _page(total: 45)),
+        queryParameters: {'pageNumber': 0, 'pageSize': 20},
+      );
+      final res = await service.getProducts();
+      expect(res.totalElements, 45);
+      expect(res.totalPages, 3);
+    },
+  );
 
   test('getProduct hits /api/products/{id}', () async {
-    adapter.onGet('/api/products/12', (s) => s.reply(200, {
-          'payload': {'id': 12, 'name': 'Lamp', 'unitPrice': 9.5, 'stockQuantity': 2},
-        }));
+    adapter.onGet(
+      '/api/products/12',
+      (s) => s.reply(200, {
+        'payload': {
+          'id': 12,
+          'name': 'Lamp',
+          'unitPrice': 9.5,
+          'stockQuantity': 2,
+        },
+      }),
+    );
     final p = await service.getProduct(12);
     expect(p.id, 12);
   });

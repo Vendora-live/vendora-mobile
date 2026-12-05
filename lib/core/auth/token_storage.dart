@@ -28,7 +28,7 @@ class SecureTokenStorage implements TokenStorage {
   String? _memRefresh;
 
   SecureTokenStorage([FlutterSecureStorage? storage])
-      : _storage = storage ?? const FlutterSecureStorage();
+    : _storage = storage ?? const FlutterSecureStorage();
 
   @override
   Future<String?> readAccessToken() async =>
@@ -82,4 +82,6 @@ class SecureTokenStorage implements TokenStorage {
   }
 }
 
-final tokenStorageProvider = Provider<TokenStorage>((ref) => SecureTokenStorage());
+final tokenStorageProvider = Provider<TokenStorage>(
+  (ref) => SecureTokenStorage(),
+);

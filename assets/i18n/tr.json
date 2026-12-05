@@ -135,7 +135,11 @@
     "langTurkish": "Türkçe",
     "themeSystem": "Sistem",
     "themeLight": "Açık",
-    "themeDark": "Koyu"
+    "themeDark": "Koyu",
+    "myWishlist": "Favorilerim",
+    "myRefunds": "İadelerim",
+    "trackPackage": "Kargo takibi",
+    "stores": "Mağazalar"
   },
   "errors": {
     "network": "İnternet bağlantısı yok. Bağlantınızı kontrol edip tekrar deneyin.",
@@ -156,7 +160,8 @@
     "cancel": "İptal",
     "back": "Geri",
     "confirm": "Onayla",
-    "addToCart": "Sepete ekle"
+    "addToCart": "Sepete ekle",
+    "comingSoon": "Bu ekran yakında geliyor."
   },
   "addresses": {
     "title": "Adreslerim",
@@ -193,6 +198,36 @@
     "explore": "Keşfet",
     "cart": "Sepet",
     "orders": "Siparişler",
-    "account": "Hesabım"
-  }
+    "account": "Hesabım",
+    "favorites": "Favoriler"
+  },
+  "reviews": {
+    "starLabel": "{n} yıldız",
+    "allTitle": "Tüm yorumlar",
+    "writeTitle": "Ürünü değerlendir"
+  },
+  "questions": {
+    "allTitle": "Soru-cevap"
+  },
+  "stores": {
+    "title": "Mağazalar",
+    "detailTitle": "Mağaza",
+    "writeReviewTitle": "Mağazayı değerlendir"
+  },
+  "wishlist": {
+    "title": "Favorilerim"
+  },
+  "refunds": {
+    "title": "İadelerim",
+    "requestTitle": "İade talebi"
+  },
+  "tracking": {
+    "title": "Kargo takibi"
+  },
+  "authLinks": {
+    "verifyTitle": "E-posta doğrulama",
+    "resetTitle": "Yeni şifre belirle",
+    "inboxTitle": "Gelen kutunu kontrol et"
+  },
+  "coupon": {}
 }

@@ -20,15 +20,17 @@ class CartService {
   }
 
   Future<Cart> addToCart(int productId, int quantity) async {
-    final response = await _dio.post(Endpoints.cartAdd, data: {
-      'productId': productId,
-      'quantity': quantity,
-    });
+    final response = await _dio.post(
+      Endpoints.cartAdd,
+      data: {'productId': productId, 'quantity': quantity},
+    );
     return _parseCart(response.data);
   }
 
   Future<Cart> updateItem(int itemId, int quantity) async {
-    final response = await _dio.put(Endpoints.cartItemQuantity(itemId, quantity));
+    final response = await _dio.put(
+      Endpoints.cartItemQuantity(itemId, quantity),
+    );
     return _parseCart(response.data);
   }
 

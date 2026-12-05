@@ -7,10 +7,16 @@ void main() {
       expect(AppConfig.shouldInitStripe(key: '', isMobile: true), isFalse);
     });
     test('false when not on mobile', () {
-      expect(AppConfig.shouldInitStripe(key: 'pk_test_x', isMobile: false), isFalse);
+      expect(
+        AppConfig.shouldInitStripe(key: 'pk_test_x', isMobile: false),
+        isFalse,
+      );
     });
     test('true when key set on mobile', () {
-      expect(AppConfig.shouldInitStripe(key: 'pk_test_x', isMobile: true), isTrue);
+      expect(
+        AppConfig.shouldInitStripe(key: 'pk_test_x', isMobile: true),
+        isTrue,
+      );
     });
   });
 

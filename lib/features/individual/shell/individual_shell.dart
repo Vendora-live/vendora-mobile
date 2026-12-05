@@ -7,7 +7,7 @@ import '../../shared/providers/cart_provider.dart';
 import '../../shared/widgets/floating_nav_bar.dart';
 import '../../shared/widgets/login_prompt.dart';
 
-/// Hosts the 4 individual tabs behind the shared [FloatingNavBar].
+/// Hosts the 5 individual tabs behind the shared [FloatingNavBar].
 ///
 /// Layout rule for every screen inside the shell: the bar is the Scaffold's
 /// `bottomNavigationBar` (no `extendBody`), so the body always ends above the
@@ -20,6 +20,7 @@ class IndividualShell extends ConsumerWidget {
   static const _routes = [
     '/individual/home',
     '/individual/cart',
+    '/individual/wishlist',
     '/individual/orders',
     '/individual/profile',
   ];
@@ -38,10 +39,12 @@ class IndividualShell extends ConsumerWidget {
     int selectedIndex = 0;
     if (location.startsWith('/individual/cart')) {
       selectedIndex = 1;
-    } else if (location.startsWith('/individual/orders')) {
+    } else if (location.startsWith('/individual/wishlist')) {
       selectedIndex = 2;
-    } else if (location.startsWith('/individual/profile')) {
+    } else if (location.startsWith('/individual/orders')) {
       selectedIndex = 3;
+    } else if (location.startsWith('/individual/profile')) {
+      selectedIndex = 4;
     }
 
     return Scaffold(
@@ -67,6 +70,11 @@ class IndividualShell extends ConsumerWidget {
             selectedIcon: Icons.shopping_bag_rounded,
             label: 'nav.cart'.tr(),
             badgeCount: cartCount,
+          ),
+          FloatingNavItem(
+            icon: Icons.favorite_border_rounded,
+            selectedIcon: Icons.favorite_rounded,
+            label: 'nav.favorites'.tr(),
           ),
           FloatingNavItem(
             icon: Icons.receipt_long_outlined,

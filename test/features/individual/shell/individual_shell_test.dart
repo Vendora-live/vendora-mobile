@@ -19,6 +19,7 @@ const _paths = [
   '/individual/orders/5',
   '/individual/profile',
   '/individual/checkout',
+  '/individual/wishlist',
 ];
 
 GoRouter _router(String initial) => GoRouter(
@@ -68,24 +69,41 @@ void main() {
 
   Future<void> expectOnlyTab(WidgetTester t, String path, int tab) async {
     await pump(t, path);
-    for (var i = 0; i < 4; i++) {
+    for (var i = 0; i < 5; i++) {
       expect(selected(t, i), i == tab, reason: '$path tab $i');
     }
   }
 
-  testWidgets('renders the shared FloatingNavBar with 4 tabs', (t) async {
+  testWidgets('renders the shared FloatingNavBar with 5 tabs', (t) async {
     await pump(t, '/individual/home');
     expect(find.byType(FloatingNavBar), findsOneWidget);
     expect(find.byType(NavigationBar), findsNothing);
-    expect(find.byKey(const Key('floatingNav.item.3')), findsOneWidget);
-    expect(find.byKey(const Key('floatingNav.item.4')), findsNothing);
+    expect(find.byKey(const Key('floatingNav.item.4')), findsOneWidget);
+    expect(find.byKey(const Key('floatingNav.item.5')), findsNothing);
   });
+
+  testWidgets('tab order: explore, cart, favorites, orders, account', (
+    t,
+  ) async {
+    await pump(t, '/individual/home');
+    final labels = [
+      for (var i = 0; i < 5; i++)
+        t.getSemantics(find.byKey(Key('floatingNav.item.$i'))).label,
+    ];
+    expect(labels[0], contains('nav.explore'));
+    expect(labels[1], contains('nav.cart'));
+    expect(labels[2], contains('nav.favorites'));
+    expect(labels[3], contains('nav.orders'));
+    expect(labels[4], contains('nav.account'));
+  });
+
+  testWidgets('wishlist selects tab 2', (t) => expectOnlyTab(t, _paths[8], 2));
 
   testWidgets('home selects tab 0', (t) => expectOnlyTab(t, _paths[0], 0));
   testWidgets('products selects tab 0', (t) => expectOnlyTab(t, _paths[1], 0));
 
   testWidgets('cart selects tab 1', (t) => expectOnlyTab(t, _paths[3], 1));
-  testWidgets('orders selects tab 2', (t) => expectOnlyTab(t, _paths[4], 2));
+  testWidgets('orders selects tab 3', (t) => expectOnlyTab(t, _paths[4], 3));
   // Detail screens have their own floating bar (buy / pay) -> no nav.
   for (final p in [_paths[2], _paths[5], _paths[7]]) {
     testWidgets('$p hides the nav bar', (t) async {
@@ -94,7 +112,7 @@ void main() {
       expect(find.byType(FloatingNavBar), findsNothing);
     });
   }
-  testWidgets('profile selects tab 3', (t) => expectOnlyTab(t, _paths[6], 3));
+  testWidgets('profile selects tab 4', (t) => expectOnlyTab(t, _paths[6], 4));
 
   testWidgets('tab 0 navigates to /individual/home', (t) async {
     final router = await pump(t, '/individual/cart');
@@ -103,12 +121,15 @@ void main() {
     expect(router.routeInformationProvider.value.uri.path, '/individual/home');
   });
 
-  testWidgets('tabs 1-3 navigate to cart, orders, profile', (t) async {
+  testWidgets('tabs 1-4 navigate to cart, wishlist, orders, profile', (
+    t,
+  ) async {
     final router = await pump(t, '/individual/home');
     final expected = {
       1: '/individual/cart',
-      2: '/individual/orders',
-      3: '/individual/profile',
+      2: '/individual/wishlist',
+      3: '/individual/orders',
+      4: '/individual/profile',
     };
     for (final e in expected.entries) {
       await t.tap(find.byKey(Key('floatingNav.item.${e.key}')));

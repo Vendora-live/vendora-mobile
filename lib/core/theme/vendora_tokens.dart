@@ -30,6 +30,8 @@ class VendoraTokens extends ThemeExtension<VendoraTokens> {
     required this.onHot,
     required this.ok,
     required this.error,
+    required this.rating,
+    required this.favorite,
     required this.tiles,
     required this.floatingShadow,
     required this.cardShadow,
@@ -49,6 +51,12 @@ class VendoraTokens extends ThemeExtension<VendoraTokens> {
   final Color onHot;
   final Color ok;
   final Color error;
+
+  /// Rating star fill (decorative; the number next to it carries the value).
+  final Color rating;
+
+  /// Active favourite heart.
+  final Color favorite;
 
   /// Six category-tile pairs.
   final List<TilePair> tiles;
@@ -122,6 +130,8 @@ class VendoraTokens extends ThemeExtension<VendoraTokens> {
     onHot: Color(0xFFFFFFFF),
     ok: Color(0xFF15803D),
     error: Color(0xFFDC2626),
+    rating: Color(0xFFFBBF24),
+    favorite: Color(0xFFE11D48),
     tiles: [
       TilePair(Color(0xFFE0E7FF), Color(0xFF3730A3)),
       TilePair(Color(0xFFFFEDD5), Color(0xFF9A3412)),
@@ -156,6 +166,8 @@ class VendoraTokens extends ThemeExtension<VendoraTokens> {
     onHot: Color(0xFF0F1115),
     ok: Color(0xFF4ADE80),
     error: Color(0xFFF87171),
+    rating: Color(0xFFFBBF24),
+    favorite: Color(0xFFFB7185),
     tiles: [
       TilePair(Color(0xFF262B5C), Color(0xFFC7D2FE)),
       TilePair(Color(0xFF4A2410), Color(0xFFFED7AA)),
@@ -191,6 +203,8 @@ class VendoraTokens extends ThemeExtension<VendoraTokens> {
     Color? onHot,
     Color? ok,
     Color? error,
+    Color? rating,
+    Color? favorite,
     List<TilePair>? tiles,
     List<BoxShadow>? floatingShadow,
     List<BoxShadow>? cardShadow,
@@ -208,6 +222,8 @@ class VendoraTokens extends ThemeExtension<VendoraTokens> {
     onHot: onHot ?? this.onHot,
     ok: ok ?? this.ok,
     error: error ?? this.error,
+    rating: rating ?? this.rating,
+    favorite: favorite ?? this.favorite,
     tiles: tiles ?? this.tiles,
     floatingShadow: floatingShadow ?? this.floatingShadow,
     cardShadow: cardShadow ?? this.cardShadow,
@@ -230,6 +246,8 @@ class VendoraTokens extends ThemeExtension<VendoraTokens> {
       onHot: Color.lerp(onHot, other.onHot, t)!,
       ok: Color.lerp(ok, other.ok, t)!,
       error: Color.lerp(error, other.error, t)!,
+      rating: Color.lerp(rating, other.rating, t)!,
+      favorite: Color.lerp(favorite, other.favorite, t)!,
       tiles: [
         for (var i = 0; i < tiles.length; i++)
           TilePair.lerp(tiles[i], other.tiles[i], t),

@@ -11,6 +11,9 @@ class Endpoints {
   static const String register = '/api/auth/register';
   static const String forgotPassword = '/api/auth/forgot-password';
   static const String resetPassword = '/api/auth/reset-password';
+  static const String verifyEmail = '/api/auth/verify-email';
+  // Added by Phase 3 BE-2.
+  static const String resendVerification = '/api/auth/resend-verification';
 
   // Products
   static const String products = '/api/products';
@@ -43,11 +46,47 @@ class Endpoints {
   static const String myAddresses = '/api/addresses/my-addresses';
   static String addressDetail(int id) => '/api/addresses/$id';
 
-  // Shipment tracking (public)
-  static String tracking(String trackingNumber) => '/api/shipments/track/$trackingNumber';
+  // Shipments (track: public slim DTO after Phase 3 BE-1; order: owner only)
+  static String tracking(String trackingNumber) =>
+      '/api/shipments/track/$trackingNumber';
+  static String shipmentByOrder(int subOrderId) =>
+      '/api/shipments/order/$subOrderId';
 
   // Store
   static const String stores = '/api/stores';
   static String storeDetail(int id) => '/api/stores/$id';
   static String storeProducts(int id) => '/api/products/store/$id';
+
+  // Store reviews (RestStoreReviewControllerImpl)
+  static const String storeReviewCreate = '/api/store-reviews';
+  static String storeReviews(int storeId) =>
+      '/api/store-reviews/store/$storeId';
+  static String storeScore(int storeId) =>
+      '/api/store-reviews/store/$storeId/score';
+  static const String myStoreReviews = '/api/store-reviews/my';
+
+  // Wishlist (RestWishlistControllerImpl)
+  static const String wishlist = '/api/wishlists';
+  static String wishlistByProduct(int productId) =>
+      '/api/wishlists/by-product/$productId';
+  static const String myWishlist = '/api/wishlists/my-items';
+  static const String myWishlistIds = '/api/wishlists/my-product-ids';
+
+  // Product reviews (RestReviewControllerImpl)
+  static const String reviews = '/api/reviews';
+  static String productReviews(int productId) =>
+      '/api/reviews/product/$productId';
+  static const String myReviews = '/api/reviews/my-reviews';
+  static String reviewUpdate(int reviewId) => '/api/reviews/$reviewId';
+  static String myReviewDelete(int reviewId) =>
+      '/api/reviews/my-reviews/$reviewId';
+
+  // Product Q&A (RestProductQuestionControllerImpl)
+  static const String questions = '/api/questions';
+  static String productQuestions(int productId) =>
+      '/api/questions/product/$productId';
+
+  // Refunds (RestRefundControllerImpl)
+  static const String refunds = '/api/refunds';
+  static const String myRefunds = '/api/refunds/my-requests';
 }

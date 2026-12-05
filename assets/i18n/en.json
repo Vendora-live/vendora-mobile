@@ -135,7 +135,11 @@
     "langTurkish": "Türkçe",
     "themeSystem": "System",
     "themeLight": "Light",
-    "themeDark": "Dark"
+    "themeDark": "Dark",
+    "myWishlist": "My favorites",
+    "myRefunds": "My refunds",
+    "trackPackage": "Track a package",
+    "stores": "Stores"
   },
   "errors": {
     "network": "No internet connection. Check your network and try again.",
@@ -156,7 +160,8 @@
     "cancel": "Cancel",
     "back": "Back",
     "confirm": "Confirm",
-    "addToCart": "Add to cart"
+    "addToCart": "Add to cart",
+    "comingSoon": "This screen is on its way."
   },
   "addresses": {
     "title": "Addresses",
@@ -193,6 +198,36 @@
     "explore": "Explore",
     "cart": "Cart",
     "orders": "Orders",
-    "account": "Account"
-  }
+    "account": "Account",
+    "favorites": "Favorites"
+  },
+  "reviews": {
+    "starLabel": "{n} stars",
+    "allTitle": "All reviews",
+    "writeTitle": "Rate this product"
+  },
+  "questions": {
+    "allTitle": "Questions & answers"
+  },
+  "stores": {
+    "title": "Stores",
+    "detailTitle": "Store",
+    "writeReviewTitle": "Rate this store"
+  },
+  "wishlist": {
+    "title": "My favorites"
+  },
+  "refunds": {
+    "title": "My refunds",
+    "requestTitle": "Refund request"
+  },
+  "tracking": {
+    "title": "Track a package"
+  },
+  "authLinks": {
+    "verifyTitle": "Email verification",
+    "resetTitle": "Set a new password",
+    "inboxTitle": "Check your inbox"
+  },
+  "coupon": {}
 }

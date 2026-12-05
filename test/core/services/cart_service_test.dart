@@ -45,8 +45,11 @@ void main() {
   });
 
   test('addToCart -> POST /api/carts/add-item {productId, quantity}', () async {
-    adapter.onPost('/api/carts/add-item', (s) => s.reply(200, ok()),
-        data: {'productId': 11, 'quantity': 3});
+    adapter.onPost(
+      '/api/carts/add-item',
+      (s) => s.reply(200, ok()),
+      data: {'productId': 11, 'quantity': 3},
+    );
     final cart = await service.addToCart(11, 3);
     expect(cart.itemCount, 3);
   });
@@ -69,8 +72,10 @@ void main() {
   });
 
   test('null payload throws typed AppException, not a raw string', () async {
-    adapter.onGet('/api/carts/my-cart',
-        (s) => s.reply(200, {'payload': null, 'errorMessage': 'boom'}));
+    adapter.onGet(
+      '/api/carts/my-cart',
+      (s) => s.reply(200, {'payload': null, 'errorMessage': 'boom'}),
+    );
     await expectLater(service.getCart(), throwsA(isA<AppException>()));
   });
 }

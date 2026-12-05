@@ -48,6 +48,26 @@ class ProfileScreen extends ConsumerWidget {
                   onTap: () => context.go('/individual/orders'),
                 ),
                 _MenuItem(
+                  icon: Icons.favorite_border_rounded,
+                  label: 'profile.myWishlist'.tr(),
+                  onTap: () => context.go('/individual/wishlist'),
+                ),
+                _MenuItem(
+                  icon: Icons.assignment_return_outlined,
+                  label: 'profile.myRefunds'.tr(),
+                  onTap: () => context.push('/individual/refunds'),
+                ),
+                _MenuItem(
+                  icon: Icons.local_shipping_outlined,
+                  label: 'profile.trackPackage'.tr(),
+                  onTap: () => context.push('/individual/track'),
+                ),
+                _MenuItem(
+                  icon: Icons.storefront_outlined,
+                  label: 'profile.stores'.tr(),
+                  onTap: () => context.push('/individual/stores'),
+                ),
+                _MenuItem(
                   icon: Icons.location_on_outlined,
                   label: 'addresses.title'.tr(),
                   onTap: () => context.push('/individual/addresses'),
