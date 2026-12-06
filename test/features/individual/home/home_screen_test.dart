@@ -18,7 +18,10 @@ import 'package:vendora_mobile/features/shared/widgets/category_tile.dart';
 import 'package:vendora_mobile/features/shared/widgets/error_retry_view.dart';
 import 'package:vendora_mobile/features/shared/widgets/skeleton.dart';
 
+import 'package:vendora_mobile/core/services/store_service.dart';
+
 import '../../../support/fake_token_storage.dart';
+import '../stores/store_fixtures.dart';
 
 class MockProductService extends Mock implements ProductService {}
 
@@ -36,6 +39,13 @@ DioException netErr() => DioException(
   requestOptions: RequestOptions(path: '/x'),
   type: DioExceptionType.connectionError,
 );
+
+/// Stores rail data; these tests don't look at it.
+MockStoreService _stores() {
+  final s = MockStoreService();
+  stubStoreService(s);
+  return s;
+}
 
 void main() {
   late MockProductService service;
@@ -63,6 +73,7 @@ void main() {
   Widget app() => ProviderScope(
     overrides: [
       productServiceProvider.overrideWithValue(service),
+      storeServiceProvider.overrideWithValue(_stores()),
       authProvider.overrideWith(
         (ref) => AuthNotifier(MockAuthService(), FakeTokenStorage()),
       ),
@@ -165,6 +176,7 @@ void main() {
       ProviderScope(
         overrides: [
           productServiceProvider.overrideWithValue(service),
+          storeServiceProvider.overrideWithValue(_stores()),
           authProvider.overrideWith(
             (ref) => AuthNotifier(MockAuthService(), storage),
           ),

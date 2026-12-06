@@ -1,0 +1,92 @@
+{
+  "en": {
+    "home": {
+      "stores": "Stores"
+    },
+    "stores": {
+      "reviewSheetTitle": "Rate {name}",
+      "reviewSheetHint": "You need a delivered order from this store.",
+      "delivery": "Delivery",
+      "communication": "Communication",
+      "packaging": "Packaging",
+      "ratingWord": {
+        "1": "Very bad",
+        "2": "Bad",
+        "3": "Okay",
+        "4": "Good",
+        "5": "Great"
+      },
+      "commentLabel": "Your review (optional)",
+      "commentHint": "Tell us about your experience",
+      "submitReview": "Submit review",
+      "rateAllHint": "Rate delivery, communication and packaging to submit.",
+      "reviewThanks": "Thanks for your review",
+      "reviewsCount": "{n} reviews",
+      "reviewsOne": "1 review",
+      "noReviewsYet": "No reviews yet",
+      "emptyTitle": "No stores yet",
+      "emptyHint": "Stores will show up here once they open.",
+      "tabProducts": "Products",
+      "tabReviews": "Reviews",
+      "tabReviewsCount": "Reviews ({n})",
+      "writeReview": "Rate this store",
+      "noProducts": "This store has no products yet",
+      "noReviewsTitle": "No reviews yet",
+      "noReviewsHint": "Be the first to rate this store.",
+      "reviewBreakdown": "Delivery {d} · Communication {c} · Packaging {p}",
+      "anonymous": "Customer"
+    },
+    "errors": {
+      "backend": {
+        "STORE_ALREADY_REVIEWED": "You have already reviewed this store.",
+        "CAN_NOT_REVIEW_THIS_STORE": "You can review a store after you receive an order from it.",
+        "STORE_NOT_FOUND": "We couldn't find this store."
+      }
+    }
+  },
+  "tr": {
+    "home": {
+      "stores": "Mağazalar"
+    },
+    "stores": {
+      "reviewSheetTitle": "{name} mağazasını değerlendir",
+      "reviewSheetHint": "Bu mağazadan teslim aldığın bir sipariş olmalı.",
+      "delivery": "Teslimat",
+      "communication": "İletişim",
+      "packaging": "Paketleme",
+      "ratingWord": {
+        "1": "Çok kötü",
+        "2": "Kötü",
+        "3": "Orta",
+        "4": "İyi",
+        "5": "Çok iyi"
+      },
+      "commentLabel": "Yorumun (isteğe bağlı)",
+      "commentHint": "Deneyimini kısaca anlat",
+      "submitReview": "Değerlendirmeyi gönder",
+      "rateAllHint": "Göndermek için teslimat, iletişim ve paketleme puanlarını seç.",
+      "reviewThanks": "Değerlendirmen için teşekkürler",
+      "reviewsCount": "{n} değerlendirme",
+      "reviewsOne": "1 değerlendirme",
+      "noReviewsYet": "Henüz değerlendirme yok",
+      "emptyTitle": "Henüz mağaza yok",
+      "emptyHint": "Mağazalar açıldığında burada görünecek.",
+      "tabProducts": "Ürünler",
+      "tabReviews": "Yorumlar",
+      "tabReviewsCount": "Yorumlar ({n})",
+      "writeReview": "Mağazayı değerlendir",
+      "noProducts": "Bu mağazada henüz ürün yok",
+      "noReviewsTitle": "Henüz yorum yok",
+      "noReviewsHint": "Bu mağazayı ilk değerlendiren sen ol.",
+      "reviewBreakdown": "Teslimat {d} · İletişim {c} · Paketleme {p}",
+      "anonymous": "Müşteri"
+    },
+    "errors": {
+      "backend": {
+        "STORE_ALREADY_REVIEWED": "Bu mağazayı zaten değerlendirdin.",
+        "CAN_NOT_REVIEW_THIS_STORE": "Bir mağazayı, ondan sipariş teslim aldıktan sonra değerlendirebilirsin.",
+        "STORE_NOT_FOUND": "Bu mağazayı bulamadık."
+      }
+    }
+  }
+}

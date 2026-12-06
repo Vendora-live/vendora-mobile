@@ -16,7 +16,10 @@ import 'package:vendora_mobile/features/shared/widgets/category_tile.dart';
 import 'package:vendora_mobile/features/shared/widgets/promo_carousel.dart';
 import 'package:vendora_mobile/features/shared/widgets/staggered_entrance.dart';
 
+import 'package:vendora_mobile/core/services/store_service.dart';
+
 import '../../../support/fake_token_storage.dart';
+import '../stores/store_fixtures.dart';
 
 class MockProductService extends Mock implements ProductService {}
 
@@ -29,6 +32,13 @@ Product _p(int id) => Product(
   stockQuantity: 3,
   storeName: 'S',
 );
+
+/// Stores rail data; these tests don't look at it.
+MockStoreService _stores() {
+  final s = MockStoreService();
+  stubStoreService(s);
+  return s;
+}
 
 void main() {
   late MockProductService service;
@@ -69,6 +79,7 @@ void main() {
       ProviderScope(
         overrides: [
           productServiceProvider.overrideWithValue(service),
+          storeServiceProvider.overrideWithValue(_stores()),
           authProvider.overrideWith(
             (ref) => AuthNotifier(MockAuthService(), FakeTokenStorage()),
           ),
