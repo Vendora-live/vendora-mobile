@@ -27,8 +27,6 @@ class _MockAuthService extends Mock implements AuthService {}
 
 class _MockWishlistService extends Mock implements WishlistService {}
 
-const _i18n = ['test/support/phase3_c_i18n.json'];
-
 final _reviews = [
   Review(
     id: 1,
@@ -148,7 +146,6 @@ void main() {
     'product_detail_social',
     () => const ProductDetailScreen(productId: 1),
     height: 1500,
-    extraI18n: _i18n,
     overrides: [
       ..._auth(),
       ...social,
@@ -159,7 +156,6 @@ void main() {
   g.screenGolden(
     'product_reviews_screen',
     () => const ProductReviewsScreen(productId: 1),
-    extraI18n: _i18n,
     overrides: [
       ..._auth(),
       productReviewsProvider.overrideWith(_FakeReviews.new),
@@ -169,7 +165,6 @@ void main() {
   g.screenGolden(
     'product_reviews_screen_empty',
     () => const ProductReviewsScreen(productId: 1),
-    extraI18n: _i18n,
     overrides: [
       ..._auth(),
       productReviewsProvider.overrideWith(_FakeEmptyReviews.new),
@@ -179,7 +174,6 @@ void main() {
   g.screenGolden(
     'product_questions_screen',
     () => const ProductQuestionsScreen(productId: 1),
-    extraI18n: _i18n,
     overrides: [
       ..._auth(),
       productQuestionsProvider.overrideWith(_FakeQuestions.new),
@@ -189,7 +183,6 @@ void main() {
   g.screenGolden(
     'wishlist_screen',
     () => const WishlistScreen(),
-    extraI18n: _i18n,
     overrides: [
       ..._signedIn(),
       wishlistIdsProvider.overrideWith(_FakeIds.new),
@@ -200,7 +193,6 @@ void main() {
   g.screenGolden(
     'wishlist_screen_guest',
     () => const WishlistScreen(),
-    extraI18n: _i18n,
     overrides: _auth(),
   );
 
@@ -212,7 +204,6 @@ void main() {
         productName: 'Wireless headphones ANC Pro',
       ),
     ),
-    extraI18n: _i18n,
     overrides: _auth(),
   );
 
@@ -224,7 +215,6 @@ void main() {
         productName: 'Wireless headphones ANC Pro',
       ),
     ),
-    extraI18n: _i18n,
     overrides: _auth(),
   );
 }

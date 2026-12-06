@@ -2,30 +2,37 @@ import 'package:flutter/material.dart';
 import 'package:vendora_mobile/core/services/store_service.dart';
 import 'package:vendora_mobile/features/individual/stores/store_detail_screen.dart';
 import 'package:vendora_mobile/features/individual/stores/stores_screen.dart';
+import 'package:vendora_mobile/features/shared/providers/auth_provider.dart';
 import 'package:vendora_mobile/features/shared/sheets/store_review_sheet.dart';
 
+import '../../../support/fake_token_storage.dart';
 import '../../../support/golden_screen.dart';
+import '../../../support/signed_in.dart';
+import '../../../support/social_overrides.dart';
 import 'store_fixtures.dart';
-
-// Test-only copy of plans/phase-3-b-i18n.json (merged into assets/i18n later).
-const _i18n = ['test/features/individual/stores/i18n_stores.json'];
 
 void main() {
   final service = MockStoreService();
   stubStoreService(service);
-  final overrides = [storeServiceProvider.overrideWithValue(service)];
+  // Product tiles carry the favourites heart (task C).
+  final overrides = [
+    storeServiceProvider.overrideWithValue(service),
+    ...emptySocialOverrides(),
+    // Guest: no secure-storage read in goldens.
+    authProvider.overrideWith(
+      (ref) => AuthNotifier(MockAuthService(), FakeTokenStorage()),
+    ),
+  ];
 
   screenGolden(
     'stores_screen',
     () => const StoresScreen(),
     overrides: overrides,
-    extraI18n: _i18n,
   );
   screenGolden(
     'store_detail_screen',
     () => const StoreDetailScreen(storeId: 2),
     overrides: overrides,
-    extraI18n: _i18n,
     height: 820,
   );
   screenGolden(
@@ -40,7 +47,6 @@ void main() {
       ),
     ),
     overrides: overrides,
-    extraI18n: _i18n,
     height: 760,
   );
 }

@@ -45,6 +45,7 @@ features/shared      providers (auth, cart), widgets (login_prompt)
 - Services must throw `AppException`s or let `DioException` propagate — never plain strings (screens map via `AppException.from`).
 - Shell hides the floating nav on `/individual/products/:id`, `/individual/orders/:id`, `/individual/checkout` (they have their own bottom bar).
 - Nav has 5 tabs (explore, cart, favorites, orders, account). Redirect rules live in the pure `authRedirect()` (tested in `test/core/router/app_router_test.dart`); new public paths go there.
+- Any test that renders `ProductCard`/`ProductTile` needs `...emptySocialOverrides()` (test/support/social_overrides.dart) and, for guests, a fake `authProvider`: the favourites heart reads the wishlist and the session.
 - Review / store-review / refund sheets open via `lib/features/shared/sheets/show*Sheet(...)` so any screen can reuse them; keep the signatures.
 - `test/core/i18n_keys_test.dart` enforces EN = TR keys. Run `dart format` only on files you changed (formatting the whole tree rewrites ~20 untouched files).
 - Android: `MainActivity` must extend `FlutterFragmentActivity` and use an AppCompat/MaterialComponents theme for flutter_stripe.

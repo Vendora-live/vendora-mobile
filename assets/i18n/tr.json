@@ -119,7 +119,16 @@
     "subOrderNumber": "Alt sipariş #{}",
     "itemOne": "{} ürün",
     "itemOther": "{} ürün",
-    "noOrdersHint": "Sipariş verdiğinizde siparişleriniz burada görünür."
+    "noOrdersHint": "Sipariş verdiğinizde siparişleriniz burada görünür.",
+    "rateProduct": "Değerlendir",
+    "requestRefund": "İade et",
+    "rateStore": "Mağazayı değerlendir",
+    "refundDaysLeft": "İade için {} günün kaldı",
+    "shipment": {
+      "notShipped": "Henüz kargoya verilmedi",
+      "track": "Takip",
+      "loadFailed": "Kargo bilgisi yüklenemedi"
+    }
   },
   "profile": {
     "title": "Profil",
@@ -157,7 +166,25 @@
       "COUPON_ALREADY_USED": "Bu kuponu daha önce kullandın.",
       "COUPON_MIN_ORDER_NOT_MET": "Sepet tutarın bu kuponun minimum tutarına ulaşmıyor.",
       "COUPON_INACTIVE": "Bu kupon artık geçerli değil.",
-      "VALIDATION_ERROR": "Bazı bilgiler geçersiz. Kontrol edip tekrar dene."
+      "VALIDATION_ERROR": "Bazı bilgiler geçersiz. Kontrol edip tekrar dene.",
+      "STORE_ALREADY_REVIEWED": "Bu mağazayı zaten değerlendirdin.",
+      "CAN_NOT_REVIEW_THIS_STORE": "Bir mağazayı, ondan sipariş teslim aldıktan sonra değerlendirebilirsin.",
+      "STORE_NOT_FOUND": "Bu mağazayı bulamadık.",
+      "USER_ALREADY_REVIEWED_PRODUCT": "Bu ürünü zaten değerlendirdin.",
+      "CAN_NOT_REVIEW_THIS_PRODUCT": "Yorum yazmak için ürünü satın alıp teslim almış olman gerekiyor.",
+      "WISHLIST_ALREADY_EXISTS": "Bu ürün zaten favorilerinde.",
+      "REVIEW_NOT_FOUND": "Bu yorum bulunamadı.",
+      "REFUND_NOT_ITEM_OWNER": "Bu ürün sana ait değil.",
+      "REFUND_NOT_DELIVERED": "İade talebi ancak teslimattan sonra yapılabilir.",
+      "REFUND_WINDOW_EXPIRED": "7 günlük iade süresi doldu.",
+      "REFUND_ALREADY_EXISTS": "Bu ürün için zaten iade talebinde bulundun.",
+      "SHIPMENT_NOT_FOUND_FOR_TR_NUM": "Bu numarayla bir paket bulamadık.",
+      "SHIPMENT_NOT_FOUND_FOR_ORDER_ID": "Bu sipariş henüz kargoya verilmedi.",
+      "ACCOUNT_IS_NOT_VERIFIED": "E-postan henüz doğrulanmamış. Doğrulama mailindeki bağlantıya tıkla.",
+      "INVALID_VERIFICATION_TOKEN": "Bu bağlantı geçersiz. Yenisini iste.",
+      "TOKEN_HAS_EXPIRED": "Bu bağlantının süresi dolmuş. Yenisini iste.",
+      "TOKEN_HAS_ALREADY_BEEN_USED": "Bu bağlantı daha önce kullanılmış. Yenisini iste.",
+      "SAME_PASSWORD": "Yeni şifren mevcut şifrenden farklı olmalı."
     }
   },
   "common": {
@@ -201,7 +228,8 @@
     "promo2Subtitle": "Tek ödemeyle farklı mağazalardan alışveriş yap",
     "promo3Title": "Güvenli ödeme",
     "promo3Subtitle": "Kart ödemeleri Stripe ile korunur",
-    "featured": "Öne çıkan"
+    "featured": "Öne çıkan",
+    "stores": "Mağazalar"
   },
   "nav": {
     "explore": "Keşfet",
@@ -213,30 +241,171 @@
   "reviews": {
     "starLabel": "{n} yıldız",
     "allTitle": "Tüm yorumlar",
-    "writeTitle": "Ürünü değerlendir"
+    "writeTitle": "Ürünü değerlendir",
+    "title": "Yorumlar",
+    "seeAll": "Tümünü gör",
+    "count": "{} yorum",
+    "noneYet": "Henüz yorum yok",
+    "empty": "Henüz yorum yok",
+    "emptyHint": "Ürünü teslim alanların yorumları burada görünür.",
+    "write": "Yorum yaz",
+    "verifiedBuyer": "Doğrulanmış alıcı",
+    "submitted": "Teşekkürler, yorumun yayında.",
+    "tapToRate": "Puanlamak için bir yıldıza dokun",
+    "ratingLabel": {
+      "1": "1 / 5 - Kötü",
+      "2": "2 / 5 - Idare eder",
+      "3": "3 / 5 - Orta",
+      "4": "4 / 5 - İyi",
+      "5": "5 / 5 - Mükemmel"
+    },
+    "commentLabel": "Yorumun (isteğe bağlı)",
+    "commentHint": "Diğer alıcılara yardımcı olacak bir ayrıntı yaz.",
+    "submit": "Yorumu gönder"
   },
   "questions": {
-    "allTitle": "Soru-cevap"
+    "allTitle": "Soru-cevap",
+    "title": "Soru-cevap",
+    "seeAll": "Tümünü gör",
+    "empty": "Henüz soru yok",
+    "emptyHint": "Satıcıya ürünle ilgili aklındakini sor.",
+    "ask": "Soru sor",
+    "askTitle": "Satıcıya soru sor",
+    "fieldLabel": "Sorun",
+    "publicHint": "Cevap ürün sayfasında herkese görünür.",
+    "submit": "Soruyu gönder",
+    "submitted": "Sorun iletildi. Satıcının cevabı burada görünecek.",
+    "pending": "Satıcının cevabı bekleniyor"
   },
   "stores": {
     "title": "Mağazalar",
     "detailTitle": "Mağaza",
-    "writeReviewTitle": "Mağazayı değerlendir"
+    "writeReviewTitle": "Mağazayı değerlendir",
+    "reviewSheetTitle": "{name} mağazasını değerlendir",
+    "reviewSheetHint": "Bu mağazadan teslim aldığın bir sipariş olmalı.",
+    "delivery": "Teslimat",
+    "communication": "İletişim",
+    "packaging": "Paketleme",
+    "ratingWord": {
+      "1": "Çok kötü",
+      "2": "Kötü",
+      "3": "Orta",
+      "4": "İyi",
+      "5": "Çok iyi"
+    },
+    "commentLabel": "Yorumun (isteğe bağlı)",
+    "commentHint": "Deneyimini kısaca anlat",
+    "submitReview": "Değerlendirmeyi gönder",
+    "rateAllHint": "Göndermek için teslimat, iletişim ve paketleme puanlarını seç.",
+    "reviewThanks": "Değerlendirmen için teşekkürler",
+    "reviewsCount": "{n} değerlendirme",
+    "reviewsOne": "1 değerlendirme",
+    "noReviewsYet": "Henüz değerlendirme yok",
+    "emptyTitle": "Henüz mağaza yok",
+    "emptyHint": "Mağazalar açıldığında burada görünecek.",
+    "tabProducts": "Ürünler",
+    "tabReviews": "Yorumlar",
+    "tabReviewsCount": "Yorumlar ({n})",
+    "writeReview": "Mağazayı değerlendir",
+    "noProducts": "Bu mağazada henüz ürün yok",
+    "noReviewsTitle": "Henüz yorum yok",
+    "noReviewsHint": "Bu mağazayı ilk değerlendiren sen ol.",
+    "reviewBreakdown": "Teslimat {d} · İletişim {c} · Paketleme {p}",
+    "anonymous": "Müşteri"
   },
   "wishlist": {
-    "title": "Favorilerim"
+    "title": "Favorilerim",
+    "add": "Favorilere ekle",
+    "remove": "Favorilerden çıkar",
+    "guestTitle": "Favorilerini görmek için giriş yap",
+    "guestHint": "Beğendiğin ürünün kalbine dokun, burada saklansın.",
+    "empty": "Henüz favorin yok",
+    "emptyHint": "Sonra bakmak istediğin ürünün kalbine dokun."
   },
   "refunds": {
     "title": "İadelerim",
-    "requestTitle": "İade talebi"
+    "requestTitle": "İade talebi",
+    "empty": "İade talebin yok",
+    "emptyHint": "Teslim edilen siparişlerden istediğin iadeler burada görünür.",
+    "amount": "İade tutarı",
+    "whyTitle": "Neden iade ediyorsun?",
+    "noteLabel": "Açıklama",
+    "noteHint": "Satıcıya sorunu anlat",
+    "reasonRequired": "Ürünü neden iade ettiğini yaz",
+    "submit": "İade talebini gönder",
+    "sellerNote": "Satıcının notu:",
+    "refundedNote": "Para kartına iade edildi; bankaya göre 5–10 gün sürebilir.",
+    "reasons": {
+      "defective": "Kusurlu / hasarlı",
+      "notAsDescribed": "Açıklamayla uyuşmuyor",
+      "wrongItem": "Yanlış ürün geldi",
+      "changedMind": "Fikrimi değiştirdim",
+      "other": "Diğer"
+    },
+    "status": {
+      "PENDING": "Bekliyor",
+      "APPROVED": "Onaylandı",
+      "REJECTED": "Reddedildi",
+      "REFUNDED": "İade edildi",
+      "FAILED": "Başarısız"
+    }
   },
   "tracking": {
-    "title": "Kargo takibi"
+    "title": "Kargo takibi",
+    "byNumberHint": "Nerede olduğunu görmek için kargo takip numarasını gir.",
+    "numberLabel": "Takip numarası",
+    "numberHint": "örn. FRK-8A21C9F0",
+    "numberRequired": "Takip numarasını gir",
+    "track": "Kargoyu takip et",
+    "copy": "Takip numarasını kopyala",
+    "copied": "Takip numarası kopyalandı",
+    "eta": "Tahmini teslimat",
+    "mode": "Gönderim",
+    "warehouse": "Depo",
+    "notFound": "Paket bulunamadı",
+    "notFoundHint": "Takip numarasını kontrol edip tekrar dene.",
+    "status": {
+      "PENDING": "Sipariş alındı",
+      "LABEL_CREATED": "Kargo etiketi oluşturuldu",
+      "IN_TRANSIT": "Yolda",
+      "OUT_FOR_DELIVERY": "Dağıtımda",
+      "DELIVERED": "Teslim edildi",
+      "RETURNED": "İade edildi",
+      "CANCELLED": "İptal edildi"
+    }
   },
   "authLinks": {
     "verifyTitle": "E-posta doğrulama",
     "resetTitle": "Yeni şifre belirle",
-    "inboxTitle": "Gelen kutunu kontrol et"
+    "inboxTitle": "Gelen kutunu kontrol et",
+    "inboxBody": "Sana bir doğrulama bağlantısı gönderdik. Bağlantı 24 saat geçerli. Gelmediyse istenmeyen klasörüne de bak.",
+    "resend": "Maili tekrar gönder",
+    "resendIn": "Tekrar göndermek için {}",
+    "resendSent": "Mail gönderildi. Gelen kutunu kontrol et.",
+    "tooManyRequests": "Çok fazla deneme yaptın. Birkaç dakika bekleyip tekrar dene.",
+    "resendVerification": "Doğrulama mailini tekrar gönder",
+    "resendNewLink": "Yeni bağlantı gönder",
+    "unverifiedTitle": "E-postanı henüz doğrulamadın",
+    "unverifiedBody": "Giriş için önce mailindeki bağlantıya tıkla.",
+    "verifying": "E-postan doğrulanıyor...",
+    "verifySuccessTitle": "E-postan doğrulandı",
+    "verifySuccessBody": "Hesabın açıldı, giriş yapabilirsin.",
+    "verifyExpiredTitle": "Bağlantının süresi dolmuş ya da geçersiz",
+    "verifyExpiredBody": "E-postanı yaz, sana yeni bir doğrulama bağlantısı gönderelim.",
+    "verifyMissingTitle": "Bu bağlantı eksik",
+    "verifyMissingBody": "E-postanı yaz, sana yeni bir doğrulama bağlantısı gönderelim.",
+    "verifyFailedTitle": "E-postan doğrulanamadı",
+    "resetSubtitle": "Hesabın için yeni bir şifre seç. Bağlantı 15 dakika geçerli.",
+    "newPassword": "Yeni şifre",
+    "confirmNewPassword": "Yeni şifre (tekrar)",
+    "resetSubmit": "Şifreyi değiştir",
+    "resetSuccessTitle": "Şifren değişti",
+    "resetSuccessBody": "Yeni şifrenle giriş yapabilirsin.",
+    "resetInvalidTitle": "Bağlantının süresi dolmuş ya da geçersiz",
+    "resetInvalidBody": "Devam etmek için yeni bir şifre sıfırlama bağlantısı iste.",
+    "resetMissingTitle": "Bu bağlantı eksik",
+    "resetMissingBody": "Devam etmek için yeni bir şifre sıfırlama bağlantısı iste.",
+    "requestNewLink": "Yeni bağlantı iste"
   },
   "coupon": {
     "label": "Kupon kodu",

@@ -1,9 +1,11 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../features/auth/check_inbox_screen.dart';
 import '../../features/auth/forgot_password_screen.dart';
 import '../../features/auth/login_screen.dart';
 import '../../features/auth/register_screen.dart';
+import '../../features/auth/reset_password_screen.dart';
+import '../../features/auth/verify_email_screen.dart';
 import '../../features/individual/addresses/addresses_screen.dart';
 import '../../features/individual/cart/cart_screen.dart';
 import '../../features/individual/checkout/checkout_screen.dart';
@@ -11,11 +13,18 @@ import '../../features/individual/home/home_screen.dart';
 import '../../features/individual/orders/order_detail_screen.dart';
 import '../../features/individual/orders/orders_screen.dart';
 import '../../features/individual/products/product_detail_screen.dart';
+import '../../features/individual/products/product_questions_screen.dart';
+import '../../features/individual/products/product_reviews_screen.dart';
 import '../../features/individual/products/products_screen.dart';
 import '../../features/individual/profile/profile_screen.dart';
+import '../../features/individual/refunds/refunds_screen.dart';
+import '../../features/individual/stores/store_detail_screen.dart';
+import '../../features/individual/stores/stores_screen.dart';
+import '../../features/individual/tracking/track_package_screen.dart';
+import '../../features/individual/tracking/tracking_screen.dart';
+import '../../features/individual/wishlist/wishlist_screen.dart';
 import '../../features/individual/shell/individual_shell.dart';
 import '../../features/shared/providers/auth_provider.dart';
-import '../../features/shared/widgets/placeholder_screen.dart';
 import 'fade_through_page.dart';
 
 /// Auth redirect rule (pure, unit-tested in test/core/router).
@@ -50,13 +59,6 @@ String? authRedirect({
   return null;
 }
 
-/// Phase 3 placeholder route (replaced by the feature tasks).
-GoRoute _placeholder(String path, String titleKey, IconData icon) => GoRoute(
-  path: path,
-  builder: (context, state) =>
-      PlaceholderScreen(titleKey: titleKey, icon: icon),
-);
-
 final routerProvider = Provider<GoRouter>((ref) {
   final router = GoRouter(
     initialLocation: '/individual/home',
@@ -75,18 +77,22 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/forgot-password',
         builder: (context, state) => const ForgotPasswordScreen(),
       ),
-      // Phase 3 E: email-link screens (placeholders until task E).
-      _placeholder(
-        '/verify-email',
-        'authLinks.verifyTitle',
-        Icons.mark_email_read_rounded,
+      // Email-link screens (public; opened by App Links from the mail).
+      GoRoute(
+        path: '/verify-email',
+        builder: (context, state) =>
+            VerifyEmailScreen(token: state.uri.queryParameters['token']),
       ),
-      _placeholder(
-        '/reset-password',
-        'authLinks.resetTitle',
-        Icons.lock_reset_rounded,
+      GoRoute(
+        path: '/reset-password',
+        builder: (context, state) =>
+            ResetPasswordScreen(token: state.uri.queryParameters['token']),
       ),
-      _placeholder('/check-inbox', 'authLinks.inboxTitle', Icons.mail_rounded),
+      GoRoute(
+        path: '/check-inbox',
+        builder: (context, state) =>
+            CheckInboxScreen(email: state.uri.queryParameters['email'] ?? ''),
+      ),
       ShellRoute(
         builder: (context, state, child) => IndividualShell(child: child),
         routes: [
@@ -116,16 +122,17 @@ final routerProvider = Provider<GoRouter>((ref) {
               heroTag: state.extra as String?,
             ),
             routes: [
-              // Phase 3 C (placeholders until task C).
-              _placeholder(
-                'reviews',
-                'reviews.allTitle',
-                Icons.reviews_rounded,
+              GoRoute(
+                path: 'reviews',
+                builder: (context, state) => ProductReviewsScreen(
+                  productId: int.parse(state.pathParameters['id']!),
+                ),
               ),
-              _placeholder(
-                'questions',
-                'questions.allTitle',
-                Icons.forum_rounded,
+              GoRoute(
+                path: 'questions',
+                builder: (context, state) => ProductQuestionsScreen(
+                  productId: int.parse(state.pathParameters['id']!),
+                ),
               ),
             ],
           ),
@@ -159,42 +166,38 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: '/individual/addresses',
             builder: (context, state) => const AddressesScreen(),
           ),
-          // Phase 3 placeholders (replaced by tasks B, C, D).
-          _placeholder(
-            '/individual/wishlist',
-            'wishlist.title',
-            Icons.favorite_rounded,
+          GoRoute(
+            path: '/individual/wishlist',
+            pageBuilder: (context, state) => fadeThroughPage(
+              key: state.pageKey,
+              child: const WishlistScreen(),
+            ),
           ),
           GoRoute(
             path: '/individual/stores',
-            builder: (context, state) => const PlaceholderScreen(
-              titleKey: 'stores.title',
-              icon: Icons.storefront_rounded,
-            ),
+            builder: (context, state) => const StoresScreen(),
             routes: [
-              _placeholder(
-                ':id',
-                'stores.detailTitle',
-                Icons.storefront_rounded,
+              GoRoute(
+                path: ':id',
+                builder: (context, state) => StoreDetailScreen(
+                  storeId: int.parse(state.pathParameters['id']!),
+                ),
               ),
             ],
           ),
-          _placeholder(
-            '/individual/refunds',
-            'refunds.title',
-            Icons.assignment_return_rounded,
+          GoRoute(
+            path: '/individual/refunds',
+            builder: (context, state) => const RefundsScreen(),
           ),
           GoRoute(
             path: '/individual/track',
-            builder: (context, state) => const PlaceholderScreen(
-              titleKey: 'tracking.title',
-              icon: Icons.local_shipping_rounded,
-            ),
+            builder: (context, state) => const TrackPackageScreen(),
             routes: [
-              _placeholder(
-                ':number',
-                'tracking.title',
-                Icons.local_shipping_rounded,
+              GoRoute(
+                path: ':number',
+                builder: (context, state) => TrackingScreen(
+                  trackingNumber: state.pathParameters['number']!,
+                ),
               ),
             ],
           ),

@@ -119,7 +119,16 @@
     "subOrderNumber": "Sub-order #{}",
     "itemOne": "{} item",
     "itemOther": "{} items",
-    "noOrdersHint": "Your orders will appear here once you place one."
+    "noOrdersHint": "Your orders will appear here once you place one.",
+    "rateProduct": "Rate",
+    "requestRefund": "Request refund",
+    "rateStore": "Rate the store",
+    "refundDaysLeft": "You have {} days left to request a refund",
+    "shipment": {
+      "notShipped": "Not shipped yet",
+      "track": "Track",
+      "loadFailed": "Couldn't load shipment info"
+    }
   },
   "profile": {
     "title": "Profile",
@@ -157,7 +166,25 @@
       "COUPON_ALREADY_USED": "You have already used this coupon.",
       "COUPON_MIN_ORDER_NOT_MET": "Your cart doesn't reach the minimum amount for this coupon.",
       "COUPON_INACTIVE": "This coupon is no longer active.",
-      "VALIDATION_ERROR": "Some of the details are invalid. Check them and try again."
+      "VALIDATION_ERROR": "Some of the details are invalid. Check them and try again.",
+      "STORE_ALREADY_REVIEWED": "You have already reviewed this store.",
+      "CAN_NOT_REVIEW_THIS_STORE": "You can review a store after you receive an order from it.",
+      "STORE_NOT_FOUND": "We couldn't find this store.",
+      "USER_ALREADY_REVIEWED_PRODUCT": "You already reviewed this product.",
+      "CAN_NOT_REVIEW_THIS_PRODUCT": "You can review a product after you have bought it and received it.",
+      "WISHLIST_ALREADY_EXISTS": "This product is already in your favorites.",
+      "REVIEW_NOT_FOUND": "We couldn't find this review.",
+      "REFUND_NOT_ITEM_OWNER": "This item doesn't belong to you.",
+      "REFUND_NOT_DELIVERED": "You can only request a refund after delivery.",
+      "REFUND_WINDOW_EXPIRED": "The 7-day refund window has passed.",
+      "REFUND_ALREADY_EXISTS": "You already requested a refund for this item.",
+      "SHIPMENT_NOT_FOUND_FOR_TR_NUM": "We couldn't find a package with this number.",
+      "SHIPMENT_NOT_FOUND_FOR_ORDER_ID": "This order hasn't shipped yet.",
+      "ACCOUNT_IS_NOT_VERIFIED": "Your email is not verified yet. Open the link in your verification email.",
+      "INVALID_VERIFICATION_TOKEN": "This link is invalid. Request a new one.",
+      "TOKEN_HAS_EXPIRED": "This link has expired. Request a new one.",
+      "TOKEN_HAS_ALREADY_BEEN_USED": "This link was already used. Request a new one.",
+      "SAME_PASSWORD": "Your new password must be different from the current one."
     }
   },
   "common": {
@@ -201,7 +228,8 @@
     "promo2Subtitle": "Shop across stores in a single checkout",
     "promo3Title": "Pay securely",
     "promo3Subtitle": "Card payments are protected by Stripe",
-    "featured": "Featured"
+    "featured": "Featured",
+    "stores": "Stores"
   },
   "nav": {
     "explore": "Explore",
@@ -213,30 +241,171 @@
   "reviews": {
     "starLabel": "{n} stars",
     "allTitle": "All reviews",
-    "writeTitle": "Rate this product"
+    "writeTitle": "Rate this product",
+    "title": "Reviews",
+    "seeAll": "See all",
+    "count": "{} reviews",
+    "noneYet": "No reviews yet",
+    "empty": "No reviews yet",
+    "emptyHint": "Reviews from people who received this product show up here.",
+    "write": "Write a review",
+    "verifiedBuyer": "Verified buyer",
+    "submitted": "Thanks, your review is posted.",
+    "tapToRate": "Tap a star to rate",
+    "ratingLabel": {
+      "1": "1 / 5 - Poor",
+      "2": "2 / 5 - Fair",
+      "3": "3 / 5 - Good",
+      "4": "4 / 5 - Very good",
+      "5": "5 / 5 - Excellent"
+    },
+    "commentLabel": "Your review (optional)",
+    "commentHint": "Share a detail that helps other shoppers.",
+    "submit": "Post review"
   },
   "questions": {
-    "allTitle": "Questions & answers"
+    "allTitle": "Questions & answers",
+    "title": "Questions & answers",
+    "seeAll": "See all",
+    "empty": "No questions yet",
+    "emptyHint": "Ask the seller anything about this product.",
+    "ask": "Ask a question",
+    "askTitle": "Ask the seller",
+    "fieldLabel": "Your question",
+    "publicHint": "The answer is visible to everyone on the product page.",
+    "submit": "Send question",
+    "submitted": "Question sent. The seller's answer will appear here.",
+    "pending": "Waiting for the seller's answer"
   },
   "stores": {
     "title": "Stores",
     "detailTitle": "Store",
-    "writeReviewTitle": "Rate this store"
+    "writeReviewTitle": "Rate this store",
+    "reviewSheetTitle": "Rate {name}",
+    "reviewSheetHint": "You need a delivered order from this store.",
+    "delivery": "Delivery",
+    "communication": "Communication",
+    "packaging": "Packaging",
+    "ratingWord": {
+      "1": "Very bad",
+      "2": "Bad",
+      "3": "Okay",
+      "4": "Good",
+      "5": "Great"
+    },
+    "commentLabel": "Your review (optional)",
+    "commentHint": "Tell us about your experience",
+    "submitReview": "Submit review",
+    "rateAllHint": "Rate delivery, communication and packaging to submit.",
+    "reviewThanks": "Thanks for your review",
+    "reviewsCount": "{n} reviews",
+    "reviewsOne": "1 review",
+    "noReviewsYet": "No reviews yet",
+    "emptyTitle": "No stores yet",
+    "emptyHint": "Stores will show up here once they open.",
+    "tabProducts": "Products",
+    "tabReviews": "Reviews",
+    "tabReviewsCount": "Reviews ({n})",
+    "writeReview": "Rate this store",
+    "noProducts": "This store has no products yet",
+    "noReviewsTitle": "No reviews yet",
+    "noReviewsHint": "Be the first to rate this store.",
+    "reviewBreakdown": "Delivery {d} · Communication {c} · Packaging {p}",
+    "anonymous": "Customer"
   },
   "wishlist": {
-    "title": "My favorites"
+    "title": "My favorites",
+    "add": "Add to favorites",
+    "remove": "Remove from favorites",
+    "guestTitle": "Sign in to see your favorites",
+    "guestHint": "Tap the heart on any product to save it here.",
+    "empty": "No favorites yet",
+    "emptyHint": "Tap the heart on a product to save it for later."
   },
   "refunds": {
     "title": "My refunds",
-    "requestTitle": "Refund request"
+    "requestTitle": "Refund request",
+    "empty": "No refund requests",
+    "emptyHint": "Refunds you request from delivered orders will show up here.",
+    "amount": "Refund amount",
+    "whyTitle": "Why are you returning it?",
+    "noteLabel": "Details",
+    "noteHint": "Tell the seller what's wrong",
+    "reasonRequired": "Tell us why you're returning this item",
+    "submit": "Send refund request",
+    "sellerNote": "Seller's note:",
+    "refundedNote": "Refunded to your card; your bank may take 5–10 days.",
+    "reasons": {
+      "defective": "Defective / damaged",
+      "notAsDescribed": "Not as described",
+      "wrongItem": "Wrong item",
+      "changedMind": "Changed my mind",
+      "other": "Other"
+    },
+    "status": {
+      "PENDING": "Pending",
+      "APPROVED": "Approved",
+      "REJECTED": "Rejected",
+      "REFUNDED": "Refunded",
+      "FAILED": "Failed"
+    }
   },
   "tracking": {
-    "title": "Track a package"
+    "title": "Track a package",
+    "byNumberHint": "Enter the tracking number from your shipment to see where it is.",
+    "numberLabel": "Tracking number",
+    "numberHint": "e.g. FRK-8A21C9F0",
+    "numberRequired": "Enter a tracking number",
+    "track": "Track package",
+    "copy": "Copy tracking number",
+    "copied": "Tracking number copied",
+    "eta": "Estimated delivery",
+    "mode": "Shipping",
+    "warehouse": "Warehouse",
+    "notFound": "Package not found",
+    "notFoundHint": "Check the tracking number and try again.",
+    "status": {
+      "PENDING": "Order received",
+      "LABEL_CREATED": "Label created",
+      "IN_TRANSIT": "In transit",
+      "OUT_FOR_DELIVERY": "Out for delivery",
+      "DELIVERED": "Delivered",
+      "RETURNED": "Returned",
+      "CANCELLED": "Cancelled"
+    }
   },
   "authLinks": {
     "verifyTitle": "Email verification",
     "resetTitle": "Set a new password",
-    "inboxTitle": "Check your inbox"
+    "inboxTitle": "Check your inbox",
+    "inboxBody": "We sent you a verification link. It is valid for 24 hours. If it does not arrive, check your spam folder.",
+    "resend": "Resend email",
+    "resendIn": "Resend in {}",
+    "resendSent": "Email sent. Check your inbox.",
+    "tooManyRequests": "Too many requests. Please wait a few minutes and try again.",
+    "resendVerification": "Resend verification email",
+    "resendNewLink": "Send a new link",
+    "unverifiedTitle": "Your email is not verified yet",
+    "unverifiedBody": "Open the link in your verification email to sign in.",
+    "verifying": "Verifying your email...",
+    "verifySuccessTitle": "Email verified",
+    "verifySuccessBody": "Your account is active. You can sign in now.",
+    "verifyExpiredTitle": "This link has expired or is invalid",
+    "verifyExpiredBody": "Enter your email and we will send you a new verification link.",
+    "verifyMissingTitle": "This link is incomplete",
+    "verifyMissingBody": "Enter your email and we will send you a new verification link.",
+    "verifyFailedTitle": "Could not verify your email",
+    "resetSubtitle": "Choose a new password for your account. The link is valid for 15 minutes.",
+    "newPassword": "New password",
+    "confirmNewPassword": "Confirm new password",
+    "resetSubmit": "Change password",
+    "resetSuccessTitle": "Password changed",
+    "resetSuccessBody": "You can now sign in with your new password.",
+    "resetInvalidTitle": "This link has expired or is invalid",
+    "resetInvalidBody": "Request a new password reset link to continue.",
+    "resetMissingTitle": "This link is incomplete",
+    "resetMissingBody": "Request a new password reset link to continue.",
+    "requestNewLink": "Request a new link"
   },
   "coupon": {
     "label": "Coupon code",

@@ -16,6 +16,7 @@ import 'package:vendora_mobile/features/shared/providers/auth_provider.dart';
 
 import '../../../support/fake_token_storage.dart';
 import '../../../support/signed_in.dart';
+import '../../../support/social_overrides.dart';
 import 'store_fixtures.dart';
 
 void main() {
@@ -26,6 +27,8 @@ void main() {
   Widget app({bool signedIn = true}) => ProviderScope(
     overrides: [
       storeServiceProvider.overrideWithValue(service),
+      // Product tiles carry the favourites heart (task C).
+      ...emptySocialOverrides(),
       if (signedIn)
         ...signedInOverrides()
       else
