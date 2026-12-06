@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/models/category.dart';
 import '../../../core/models/product.dart';
+import '../../../core/models/store.dart';
 import '../../../core/theme/vendora_tokens.dart';
 import '../../shared/providers/auth_provider.dart';
 import '../../shared/providers/cart_provider.dart';
@@ -17,9 +18,12 @@ import '../../shared/widgets/skeleton.dart';
 import '../../shared/widgets/staggered_entrance.dart';
 import '../products/product_grid.dart';
 import '../products/products_controller.dart';
+import '../stores/store_widgets.dart';
+import '../stores/stores_controller.dart';
 import 'category_icons.dart';
 
 const _railCount = 8;
+const _storeRailCount = 8;
 const _gridScope = 'home-grid';
 const _railScope = 'home-rail';
 
@@ -149,6 +153,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ),
           ),
           SliverToBoxAdapter(child: _Rail(products: s?.products)),
+          const SliverToBoxAdapter(child: _StoresSection()),
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(
               VendoraTokens.screenPadding,
@@ -386,6 +391,109 @@ class _Rail extends StatelessWidget {
                   heroScope: _railScope,
                 ),
               ),
+      ),
+    );
+  }
+}
+
+/// "Stores" rail: avatar + name per store (no score requests from home).
+/// Hidden when the stores fail to load or there are none.
+class _StoresSection extends ConsumerWidget {
+  const _StoresSection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final async = ref.watch(storeListProvider);
+    final stores = async.valueOrNull?.items;
+    if (stores != null && stores.isEmpty) return const SizedBox.shrink();
+    if (stores == null && async.hasError) return const SizedBox.shrink();
+    return Column(
+      key: stores == null ? null : const Key('home.stores'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            VendoraTokens.screenPadding,
+            VendoraTokens.s20,
+            VendoraTokens.screenPadding,
+            VendoraTokens.s8,
+          ),
+          child: SectionHeader(
+            title: 'home.stores'.tr(),
+            actionLabel: stores == null ? null : 'products.all'.tr(),
+            onAction: () => context.push('/individual/stores'),
+          ),
+        ),
+        SizedBox(
+          key: stores == null ? const Key('home.stores.loading') : null,
+          height: _storeTileHeight,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(
+              horizontal: VendoraTokens.screenPadding,
+            ),
+            itemCount: stores == null
+                ? 3
+                : stores.length.clamp(0, _storeRailCount),
+            separatorBuilder: (_, _) =>
+                const SizedBox(width: VendoraTokens.gridGap),
+            itemBuilder: (context, i) => stores == null
+                ? const Skeleton(shape: SkeletonShape.box, width: 150)
+                : _StoreChip(store: stores[i]),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+const double _storeTileHeight = 72;
+
+class _StoreChip extends StatelessWidget {
+  const _StoreChip({required this.store});
+
+  final Store store;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    return Material(
+      key: Key('home.store.${store.id}'),
+      color: t.card,
+      borderRadius: BorderRadius.circular(t.radiusCard),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(t.radiusCard),
+        onTap: () => context.push('/individual/stores/${store.id}'),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            minWidth: 150,
+            maxWidth: 200,
+            minHeight: t.minTouch,
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: VendoraTokens.s12,
+              vertical: VendoraTokens.s10,
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                StoreAvatar(id: store.id, initial: store.initial, size: 44),
+                const SizedBox(width: VendoraTokens.s10),
+                Flexible(
+                  child: Text(
+                    store.name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(
+                      context,
+                    ).textTheme.titleSmall!.copyWith(color: t.fg),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

@@ -8,6 +8,7 @@ import '../../../core/theme/vendora_tokens.dart';
 import '../../../core/utils/category_images.dart';
 import '../../shared/providers/auth_provider.dart';
 import '../../shared/providers/cart_provider.dart';
+import '../../shared/providers/wishlist_provider.dart';
 import '../../shared/widgets/login_prompt.dart';
 import '../../shared/widgets/product_card.dart';
 import 'products_controller.dart';
@@ -52,6 +53,27 @@ Future<void> addProductToCart(
   }
 }
 
+/// Heart tap: flips the favourite right away (the provider rolls back on
+/// failure; the error is shown here). Guests get the login prompt.
+Future<void> toggleFavorite(
+  BuildContext context,
+  WidgetRef ref,
+  int productId,
+) async {
+  if (ref.read(authProvider) == null) {
+    showLoginRequired(context);
+    return;
+  }
+  final messenger = ScaffoldMessenger.of(context);
+  try {
+    await ref.read(wishlistIdsProvider.notifier).toggle(productId);
+  } catch (e) {
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(appExceptionText(e))));
+  }
+}
+
 /// Item-index trigger for infinite scroll: independent of scroll events.
 void scheduleLoadMore(
   WidgetRef ref,
@@ -88,6 +110,7 @@ class ProductTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final tag = productHeroTag(product.id, scope: heroScope);
+    final favorite = ref.watch(isFavoriteProvider(product.id));
     return ProductCard(
       variant: variant,
       name: product.name,
@@ -105,6 +128,9 @@ class ProductTile extends ConsumerWidget {
           ? () => addProductToCart(context, ref, product)
           : null,
       addTooltip: 'common.addToCart'.tr(),
+      isFavorite: favorite,
+      onFavorite: () => toggleFavorite(context, ref, product.id),
+      favoriteLabel: favorite ? 'wishlist.remove'.tr() : 'wishlist.add'.tr(),
     );
   }
 }

@@ -5,9 +5,14 @@ import 'package:flutter_stripe/flutter_stripe.dart'
     show FailureCode, StripeException;
 import 'package:go_router/go_router.dart';
 import '../../../core/models/order.dart';
+import '../../../core/models/refund.dart';
 import '../../../core/api/app_exception.dart';
 import '../../../core/services/order_service.dart';
 import '../../../core/theme/vendora_tokens.dart';
+import '../../shared/sheets/product_review_sheet.dart';
+import '../../shared/sheets/refund_sheet.dart';
+import '../../shared/sheets/store_review_sheet.dart';
+import '../../shared/widgets/app_button.dart';
 import '../../shared/widgets/app_image.dart';
 import '../../shared/widgets/bottom_action_bar.dart';
 import '../../shared/widgets/error_retry_view.dart';
@@ -16,9 +21,12 @@ import '../../shared/widgets/price_text.dart';
 import '../../shared/widgets/skeleton.dart';
 import '../../shared/widgets/status_badge.dart';
 import '../checkout/stripe_payment.dart';
+import '../refunds/refund_status_badge.dart';
+import '../refunds/refunds_controller.dart';
 import 'order_date.dart';
 import 'order_detail_controller.dart';
 import 'orders_controller.dart';
+import 'shipment_card.dart';
 
 class OrderDetailScreen extends ConsumerWidget {
   final int orderId;
@@ -188,7 +196,10 @@ class _Card extends StatelessWidget {
 
 class _ItemList extends StatelessWidget {
   final List<OrderItem> items;
-  const _ItemList({required this.items});
+
+  /// Optional per-item action row (review / refund) under the item.
+  final Widget? Function(OrderItem item)? actionsFor;
+  const _ItemList({required this.items, this.actionsFor});
 
   @override
   Widget build(BuildContext context) {
@@ -241,20 +252,36 @@ class _ItemList extends StatelessWidget {
               PriceText(items[i].subtotal),
             ],
           ),
+          if (actionsFor?.call(items[i]) case final actions?) ...[
+            const SizedBox(height: VendoraTokens.s8),
+            actions,
+          ],
         ],
       ],
     );
   }
 }
 
-class _SubOrderCard extends StatelessWidget {
+class _SubOrderCard extends ConsumerWidget {
   final Order order;
   const _SubOrderCard({required this.order});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final t = context.tokens;
     final tt = Theme.of(context).textTheme;
+    final delivered = order.status == OrderStatus.DELIVERED;
+    final shipped =
+        order.status != OrderStatus.PENDING &&
+        order.status != OrderStatus.CANCELLED;
+    // Only delivered sub-orders need the user's refund requests.
+    final refunds = delivered
+        ? (ref.watch(refundByItemProvider).valueOrNull ?? const {})
+        : const <int, RefundRequest>{};
+    final daysLeft = order.refundDaysLeft(DateTime.now());
+    final storeId = order.storeId;
+    final storeName = order.storeName;
+
     return Padding(
       padding: const EdgeInsets.only(bottom: VendoraTokens.gridGap),
       child: _Card(
@@ -264,21 +291,147 @@ class _SubOrderCard extends StatelessWidget {
             Row(
               children: [
                 Expanded(
-                  child: Text(
-                    'orders.subOrderNumber'.tr(args: ['${order.id}']),
-                    style: tt.titleSmall!.copyWith(color: t.fg),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (storeName != null && storeName.isNotEmpty)
+                        Text(
+                          storeName,
+                          style: tt.titleSmall!.copyWith(color: t.fg),
+                        ),
+                      Text(
+                        'orders.subOrderNumber'.tr(args: ['${order.id}']),
+                        style:
+                            (storeName == null || storeName.isEmpty
+                                    ? tt.titleSmall
+                                    : tt.bodySmall)!
+                                .copyWith(
+                                  color: storeName == null || storeName.isEmpty
+                                      ? t.fg
+                                      : t.muted,
+                                ),
+                      ),
+                    ],
                   ),
                 ),
                 StatusBadge(status: order.status),
               ],
             ),
+            if (shipped) ...[
+              const SizedBox(height: VendoraTokens.s12),
+              ShipmentCard(subOrderId: order.id),
+            ],
             if (order.items.isNotEmpty) ...[
               const SizedBox(height: VendoraTokens.s12),
-              _ItemList(items: order.items),
+              _ItemList(
+                items: order.items,
+                actionsFor: delivered
+                    ? (item) => _ItemActions(
+                        item: item,
+                        refund: refunds[item.id],
+                        canRefund: daysLeft != null,
+                      )
+                    : null,
+              ),
+            ],
+            if (delivered && daysLeft != null) ...[
+              const SizedBox(height: VendoraTokens.s12),
+              Row(
+                key: Key('refund-window-${order.id}'),
+                children: [
+                  ExcludeSemantics(
+                    child: Icon(
+                      Icons.event_available_outlined,
+                      size: 18,
+                      color: t.muted,
+                    ),
+                  ),
+                  const SizedBox(width: VendoraTokens.s6),
+                  Expanded(
+                    child: Text(
+                      'orders.refundDaysLeft'.tr(args: ['$daysLeft']),
+                      style: tt.bodySmall!.copyWith(color: t.muted),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+            if (delivered && storeId != null && storeId != 0) ...[
+              const SizedBox(height: VendoraTokens.s12),
+              AppButton(
+                key: Key('rate-store-${order.id}'),
+                label: 'orders.rateStore'.tr(),
+                icon: Icons.storefront_outlined,
+                variant: AppButtonVariant.secondary,
+                expanded: true,
+                onPressed: () => showStoreReviewSheet(
+                  context,
+                  storeId: storeId,
+                  storeName: storeName ?? '',
+                ),
+              ),
             ],
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Review + refund actions under one item of a delivered sub-order.
+class _ItemActions extends ConsumerWidget {
+  final OrderItem item;
+  final RefundRequest? refund;
+  final bool canRefund;
+  const _ItemActions({
+    required this.item,
+    required this.refund,
+    required this.canRefund,
+  });
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final request = refund;
+    return Row(
+      children: [
+        Expanded(
+          child: AppButton(
+            key: Key('review-button-${item.id}'),
+            label: 'orders.rateProduct'.tr(),
+            icon: Icons.star_outline_rounded,
+            variant: AppButtonVariant.secondary,
+            expanded: true,
+            onPressed: () => showProductReviewSheet(
+              context,
+              productId: item.productId,
+              productName: item.productName,
+            ),
+          ),
+        ),
+        if (request != null || canRefund) ...[
+          const SizedBox(width: VendoraTokens.s8),
+          Expanded(
+            child: request != null
+                ? FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: RefundStatusBadge(status: request.status),
+                  )
+                : AppButton(
+                    key: Key('refund-button-${item.id}'),
+                    label: 'orders.requestRefund'.tr(),
+                    variant: AppButtonVariant.text,
+                    expanded: true,
+                    onPressed: () async {
+                      final sent = await showRefundSheet(context, item: item);
+                      if (sent == true) {
+                        ref.invalidate(refundByItemProvider);
+                        ref.invalidate(myRefundsProvider);
+                      }
+                    },
+                  ),
+          ),
+        ],
+      ],
     );
   }
 }

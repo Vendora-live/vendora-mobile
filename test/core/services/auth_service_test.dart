@@ -94,4 +94,55 @@ void main() {
       throwsA(isA<AppException>()),
     );
   });
+
+  test('verifyEmail GETs the token as a query parameter', () async {
+    adapter.onGet(
+      Endpoints.verifyEmail,
+      (s) => s.reply(200, {'status': 200, 'payload': 'ok'}),
+      queryParameters: {'token': 'abc'},
+    );
+    await service.verifyEmail('abc');
+  });
+
+  test('verifyEmail invalid token keeps the backend errorKey', () async {
+    adapter.onGet(
+      Endpoints.verifyEmail,
+      (s) => s.reply(400, {
+        'status': 400,
+        'exception': {
+          'message': 'Token has expired!',
+          'errorKey': 'TOKEN_HAS_EXPIRED',
+        },
+      }),
+      queryParameters: {'token': 'old'},
+    );
+    await expectLater(
+      service.verifyEmail('old'),
+      throwsA(
+        predicate<Object>((e) {
+          final ex = AppException.from(e);
+          return ex is ValidationException &&
+              ex.errorKey == 'TOKEN_HAS_EXPIRED';
+        }),
+      ),
+    );
+  });
+
+  test('resendVerification POSTs the email', () async {
+    adapter.onPost(
+      Endpoints.resendVerification,
+      (s) => s.reply(200, {'status': 200, 'payload': 'sent'}),
+      data: {'email': 'a@b.com'},
+    );
+    await service.resendVerification('a@b.com');
+  });
+
+  test('resetPassword POSTs token and newPassword', () async {
+    adapter.onPost(
+      Endpoints.resetPassword,
+      (s) => s.reply(200, {'status': 200, 'payload': 'done'}),
+      data: {'token': 't1', 'newPassword': 'secret1'},
+    );
+    await service.resetPassword('t1', 'secret1');
+  });
 }

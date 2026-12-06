@@ -3,6 +3,7 @@ import 'package:vendora_mobile/features/individual/products/product_detail_scree
 import 'package:vendora_mobile/features/individual/products/products_controller.dart';
 import 'package:vendora_mobile/features/individual/products/products_screen.dart';
 
+import '../../../support/social_overrides.dart';
 import 'screen_golden.dart';
 
 class _FakeDetail extends ProductDetailNotifier {
@@ -23,6 +24,9 @@ void main() {
   screenGolden(
     'product_detail_screen',
     () => const ProductDetailScreen(productId: 1),
-    overrides: [productDetailProvider.overrideWith(_FakeDetail.new)],
+    overrides: [
+      productDetailProvider.overrideWith(_FakeDetail.new),
+      ...emptySocialOverrides(),
+    ],
   );
 }

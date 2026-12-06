@@ -59,6 +59,24 @@ class AuthService {
     }
   }
 
+  /// Activates the account. An invalid, expired or used token is a 400 whose
+  /// `errorKey` the screens read via `AppException.from`.
+  Future<void> verifyEmail(String token) async {
+    await _dio.get(Endpoints.verifyEmail, queryParameters: {'token': token});
+  }
+
+  /// Always 200 (no account enumeration); rate limited (429).
+  Future<void> resendVerification(String email) async {
+    await _dio.post(Endpoints.resendVerification, data: {'email': email});
+  }
+
+  Future<void> resetPassword(String token, String newPassword) async {
+    await _dio.post(
+      Endpoints.resetPassword,
+      data: {'token': token, 'newPassword': newPassword},
+    );
+  }
+
   Future<AuthResponse> verifyTotp(String pendingToken, String code) async {
     final response = await _dio.post(
       Endpoints.mobileVerifyTotp,

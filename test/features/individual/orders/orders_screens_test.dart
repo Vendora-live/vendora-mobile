@@ -8,6 +8,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:vendora_mobile/core/models/api_response.dart';
 import 'package:vendora_mobile/core/models/order.dart';
 import 'package:vendora_mobile/core/services/order_service.dart';
+import 'package:vendora_mobile/core/services/shipment_service.dart';
 import 'package:vendora_mobile/core/theme/app_theme.dart';
 import 'package:vendora_mobile/features/individual/orders/order_detail_screen.dart';
 import 'package:vendora_mobile/features/individual/orders/orders_screen.dart';
@@ -19,6 +20,8 @@ import 'package:vendora_mobile/features/shared/widgets/skeleton.dart';
 import 'package:vendora_mobile/features/shared/widgets/status_badge.dart';
 
 class MockOrderService extends Mock implements OrderService {}
+
+class MockShipmentService extends Mock implements ShipmentService {}
 
 Order _order(int id, {List<OrderItem> items = const []}) => Order(
   id: id,
@@ -46,11 +49,15 @@ PageableResponse<Order> _page(List<int> ids, {int totalPages = 1}) =>
 
 void main() {
   late MockOrderService service;
+  late MockShipmentService shipments;
 
   Future<void> pump(WidgetTester t, Widget screen, {Locale? locale}) =>
       t.pumpWidget(
         ProviderScope(
-          overrides: [orderServiceProvider.overrideWithValue(service)],
+          overrides: [
+            orderServiceProvider.overrideWithValue(service),
+            shipmentServiceProvider.overrideWithValue(shipments),
+          ],
           child: MaterialApp(
             theme: AppTheme.light,
             locale: locale,
@@ -61,7 +68,11 @@ void main() {
         ),
       );
 
-  setUp(() => service = MockOrderService());
+  setUp(() {
+    service = MockOrderService();
+    shipments = MockShipmentService();
+    when(() => shipments.getByOrder(any())).thenAnswer((_) async => null);
+  });
 
   group('OrdersScreen', () {
     testWidgets('shows loader, then order cards', (t) async {

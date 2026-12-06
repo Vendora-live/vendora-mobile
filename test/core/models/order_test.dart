@@ -166,4 +166,51 @@ void main() {
       expect(o.allItems.map((i) => i.id), [1, 2, 3]);
     });
   });
+
+  group('Order store + refund window', () {
+    test('fromJson reads storeId and storeName of a sub-order', () {
+      final o = Order.fromJson({
+        'id': 2,
+        'status': 'DELIVERED',
+        'storeId': 4,
+        'storeName': 'TeknoMarket',
+        'deliveredAt': '2026-12-03T10:00:00',
+      });
+      expect(o.storeId, 4);
+      expect(o.storeName, 'TeknoMarket');
+    });
+
+    Order delivered(String? at, {OrderStatus s = OrderStatus.DELIVERED}) =>
+        Order(
+          id: 1,
+          status: s,
+          grandTotal: 1,
+          createdAt: '',
+          deliveredAt: at,
+        );
+    final now = DateTime(2026, 12, 6, 12);
+
+    test('open for a DELIVERED order inside 7 days; reports days left', () {
+      final o = delivered('2026-12-03T12:00:00'); // 3 days ago
+      expect(o.refundDaysLeft(now), 4);
+    });
+
+    test('still open on the last hours of day 7 (backend: not isBefore)', () {
+      final o = delivered('2026-11-29T13:00:00'); // 6d23h ago
+      expect(o.refundDaysLeft(now), 1);
+    });
+
+    test('closed after 7 days', () {
+      expect(delivered('2026-11-29T11:59:00').refundDaysLeft(now), isNull);
+    });
+
+    test('closed when not DELIVERED or deliveredAt is missing', () {
+      expect(
+        delivered('2026-12-05T12:00:00', s: OrderStatus.SHIPPED)
+            .refundDaysLeft(now),
+        isNull,
+      );
+      expect(delivered(null).refundDaysLeft(now), isNull);
+    });
+  });
 }

@@ -16,6 +16,9 @@ import '../../shared/widgets/price_text.dart';
 import '../../shared/widgets/product_card.dart';
 import '../../shared/widgets/quantity_stepper.dart';
 import '../../shared/widgets/skeleton.dart';
+import '../../shared/providers/wishlist_provider.dart';
+import 'product_detail_sections.dart';
+import 'product_grid.dart';
 import 'products_controller.dart';
 
 class ProductDetailScreen extends ConsumerStatefulWidget {
@@ -221,45 +224,13 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     if (p.storeName != null && p.storeName!.isNotEmpty) ...[
-                      Container(
-                        key: const Key('detail.store'),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: VendoraTokens.s10,
-                          vertical: VendoraTokens.s4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: t.soft,
-                          borderRadius: BorderRadius.circular(t.radiusPill),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.storefront_rounded,
-                              size: 16,
-                              color: t.softFg,
-                            ),
-                            const SizedBox(width: VendoraTokens.s6),
-                            Flexible(
-                              child: Text(
-                                p.storeName!,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: tt.labelMedium!.copyWith(
-                                  color: t.softFg,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: VendoraTokens.s12),
+                      _StoreChip(product: p),
+                      const SizedBox(height: VendoraTokens.s4),
                     ],
                     Text(p.name, style: tt.titleLarge),
                     const SizedBox(height: VendoraTokens.s8),
                     PriceText(p.unitPrice, size: PriceSize.large),
-                    const SizedBox(height: VendoraTokens.s8),
+                    RatingSummary(product: p),
                     Row(
                       children: [
                         Icon(
@@ -314,6 +285,10 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                         ),
                       ),
                     ],
+                    const SizedBox(height: VendoraTokens.s24),
+                    ProductReviewsSection(product: p),
+                    const SizedBox(height: VendoraTokens.s24),
+                    ProductQuestionsSection(product: p),
                     SizedBox(height: t.floatingBarHeight + VendoraTokens.s32),
                   ],
                 ),
@@ -322,7 +297,104 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
           ),
         ),
         const _BackButton(),
+        _FavoriteCorner(productId: p.id),
       ],
+    );
+  }
+}
+
+/// Heart top-right (the back button owns top-left).
+class _FavoriteCorner extends ConsumerWidget {
+  const _FavoriteCorner({required this.productId});
+
+  final int productId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = context.tokens;
+    final on = ref.watch(isFavoriteProvider(productId));
+    return Positioned(
+      top:
+          MediaQuery.paddingOf(context).top +
+          VendoraTokens.s6 +
+          VendoraTokens.s12,
+      right: VendoraTokens.s12 + VendoraTokens.s12,
+      child: Material(
+        color: t.card,
+        shape: const CircleBorder(),
+        child: FavoriteButton(
+          key: const Key('detail.favorite'),
+          isFavorite: on,
+          onPressed: () => toggleFavorite(context, ref, productId),
+          label: on ? 'wishlist.remove'.tr() : 'wishlist.add'.tr(),
+        ),
+      ),
+    );
+  }
+}
+
+/// Store name pill; opens the store page when the product has a store id.
+class _StoreChip extends StatelessWidget {
+  const _StoreChip({required this.product});
+
+  final Product product;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final tt = Theme.of(context).textTheme;
+    final storeId = product.storeId;
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: InkWell(
+        key: const Key('detail.store'),
+        onTap: storeId == null
+            ? null
+            : () => context.push('/individual/stores/$storeId'),
+        borderRadius: BorderRadius.circular(t.radiusPill),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: t.minTouch),
+          child: Center(
+            widthFactor: 1,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: t.soft,
+                borderRadius: BorderRadius.circular(t.radiusPill),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: VendoraTokens.s10,
+                  vertical: VendoraTokens.s4,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.storefront_rounded, size: 16, color: t.softFg),
+                    const SizedBox(width: VendoraTokens.s6),
+                    Flexible(
+                      child: Text(
+                        product.storeName!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: tt.labelMedium!.copyWith(
+                          color: t.softFg,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    if (storeId != null)
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        size: 16,
+                        color: t.softFg,
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

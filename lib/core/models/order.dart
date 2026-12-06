@@ -24,6 +24,8 @@ class Order {
   final double grandTotal;
   final String createdAt;
   final String? deliveredAt;
+  final int? storeId;
+  final String? storeName;
   final List<OrderItem> items;
   final List<Order> subOrders;
 
@@ -33,6 +35,8 @@ class Order {
     required this.grandTotal,
     required this.createdAt,
     this.deliveredAt,
+    this.storeId,
+    this.storeName,
     this.items = const [],
     this.subOrders = const [],
   });
@@ -42,6 +46,17 @@ class Order {
   List<OrderItem> get allItems =>
       items.isNotEmpty ? items : [for (final s in subOrders) ...s.allItems];
 
+  /// Days left to request a refund (UI hint; the backend enforces the rule:
+  /// DELIVERED and not `deliveredAt + 7 days` before now). Null when closed.
+  int? refundDaysLeft(DateTime now) {
+    if (status != OrderStatus.DELIVERED) return null;
+    final at = DateTime.tryParse(deliveredAt ?? '');
+    if (at == null) return null;
+    final left = at.add(const Duration(days: 7)).difference(now);
+    if (left.isNegative) return null;
+    return (left.inMinutes / Duration.minutesPerDay).ceil().clamp(1, 7);
+  }
+
   factory Order.fromJson(Map<String, dynamic> json) => Order(
     id: json['id'],
     status: OrderStatus.fromString(json['status']?.toString()),
@@ -49,6 +64,8 @@ class Order {
     // Backend DtoOrder: `orderDate` is the real order date; createdAt is BaseDto audit.
     createdAt: (json['orderDate'] ?? json['createdAt'])?.toString() ?? '',
     deliveredAt: json['deliveredAt']?.toString(),
+    storeId: (json['storeId'] as num?)?.toInt(),
+    storeName: json['storeName']?.toString(),
     items: (json['items'] as List? ?? [])
         .map((e) => OrderItem.fromJson(e as Map<String, dynamic>))
         .toList(),

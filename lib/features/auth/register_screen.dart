@@ -91,10 +91,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             country: _opt(_countryCtrl),
           );
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('auth.registerSuccess'.tr())));
-        context.go('/login');
+        context.go(
+          '/check-inbox?email=${Uri.encodeQueryComponent(_emailCtrl.text.trim())}',
+        );
       }
     } catch (e) {
       if (mounted) setState(() => _error = authErrorMessage(e));
