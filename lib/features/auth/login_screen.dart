@@ -2,11 +2,13 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../core/api/app_exception.dart';
 import '../../core/theme/vendora_tokens.dart';
 import '../shared/providers/auth_provider.dart';
 import '../shared/widgets/app_button.dart';
 import '../shared/widgets/app_text_field.dart';
 import 'auth_widgets.dart';
+import 'resend_verification.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -26,6 +28,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   String? _passwordError;
   bool _requiresTwoFactor = false;
   String? _pendingToken;
+  bool _unverified = false;
 
   @override
   void dispose() {
@@ -39,6 +42,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final email = _emailCtrl.text.trim();
     setState(() {
       _error = null;
+      _unverified = false;
       _emailError = email.isEmpty ? 'auth.emailRequired'.tr() : null;
       _passwordError = _passwordCtrl.text.isEmpty
           ? 'auth.passwordRequired'.tr()
@@ -62,9 +66,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       }
     } catch (e) {
       if (mounted) {
-        setState(
-          () => _error = authErrorMessage(e, unauthorizedIsBadLogin: true),
-        );
+        final ex = AppException.from(e);
+        if (ex is ValidationException &&
+            ex.errorKey == 'ACCOUNT_IS_NOT_VERIFIED') {
+          setState(() => _unverified = true);
+        } else {
+          setState(
+            () => _error = authErrorMessage(e, unauthorizedIsBadLogin: true),
+          );
+        }
       }
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -107,6 +117,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           : 'auth.subtitle'.tr(),
       children: [
         if (_error != null) AuthErrorBanner(_error!),
+        if (_unverified && !_requiresTwoFactor) _unverifiedNotice(),
         if (_requiresTwoFactor) ..._totpStep() else ..._credentialsStep(),
       ],
     );
@@ -178,6 +189,51 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         onPressed: () => context.push('/register'),
       ),
     ];
+  }
+
+  Widget _unverifiedNotice() {
+    final t = context.tokens;
+    final tt = Theme.of(context).textTheme;
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: VendoraTokens.s16),
+      padding: const EdgeInsets.all(VendoraTokens.s12),
+      decoration: BoxDecoration(
+        color: t.soft,
+        borderRadius: BorderRadius.circular(t.radiusInput),
+        border: Border.all(color: t.error),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.mark_email_unread_outlined, color: t.error, size: 20),
+          const SizedBox(width: VendoraTokens.s10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'authLinks.unverifiedTitle'.tr(),
+                  style: tt.labelLarge!.copyWith(color: t.fg),
+                ),
+                const SizedBox(height: VendoraTokens.s4),
+                Text(
+                  'authLinks.unverifiedBody'.tr(),
+                  style: tt.bodySmall!.copyWith(color: t.muted),
+                ),
+                ResendVerification(
+                  email: _emailCtrl.text,
+                  label: 'authLinks.resendVerification'.tr(),
+                  variant: AppButtonVariant.text,
+                  icon: Icons.send_rounded,
+                  expanded: false,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   List<Widget> _totpStep() {

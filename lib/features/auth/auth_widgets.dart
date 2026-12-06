@@ -102,3 +102,92 @@ class AuthErrorBanner extends StatelessWidget {
     );
   }
 }
+
+/// Centered result view (check inbox, verified, expired, ...): a round icon,
+/// a title, an optional body and the actions below.
+class AuthStatusScaffold extends StatelessWidget {
+  const AuthStatusScaffold({
+    super.key,
+    required this.icon,
+    required this.title,
+    this.body,
+    this.highlight,
+    this.isError = false,
+    this.loading = false,
+    this.children = const [],
+  });
+
+  final IconData icon;
+  final String title;
+  final String? body;
+
+  /// Bold line under the title (e.g. the email the mail was sent to).
+  final String? highlight;
+  final bool isError;
+  final bool loading;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final tt = Theme.of(context).textTheme;
+    return Scaffold(
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(VendoraTokens.s24),
+          child: Column(
+            children: [
+              const SizedBox(height: VendoraTokens.s32),
+              ExcludeSemantics(
+                child: Container(
+                  width: 88,
+                  height: 88,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: isError ? t.bg : t.soft,
+                    border: isError ? Border.all(color: t.line) : null,
+                  ),
+                  child: loading
+                      ? const CircularProgressIndicator()
+                      : Icon(
+                          icon,
+                          size: 40,
+                          color: isError ? t.muted : t.softFg,
+                        ),
+                ),
+              ),
+              const SizedBox(height: VendoraTokens.s20),
+              Semantics(
+                header: true,
+                child: Text(
+                  title,
+                  textAlign: TextAlign.center,
+                  style: tt.headlineSmall!.copyWith(color: t.fg),
+                ),
+              ),
+              if (highlight != null) ...[
+                const SizedBox(height: VendoraTokens.s8),
+                Text(
+                  highlight!,
+                  textAlign: TextAlign.center,
+                  style: tt.titleMedium!.copyWith(color: t.fg),
+                ),
+              ],
+              if (body != null) ...[
+                const SizedBox(height: VendoraTokens.s8),
+                Text(
+                  body!,
+                  textAlign: TextAlign.center,
+                  style: tt.bodyMedium!.copyWith(color: t.muted),
+                ),
+              ],
+              const SizedBox(height: VendoraTokens.s24),
+              ...children,
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
