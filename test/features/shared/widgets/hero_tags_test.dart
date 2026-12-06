@@ -17,6 +17,7 @@ import 'package:vendora_mobile/features/shared/widgets/product_card.dart';
 
 import '../../../support/fake_token_storage.dart';
 import 'test_app.dart';
+import '../../../support/social_overrides.dart';
 
 class MockProductService extends Mock implements ProductService {}
 
@@ -104,6 +105,7 @@ void main() {
       authProvider.overrideWith(
         (ref) => AuthNotifier(MockAuthService(), FakeTokenStorage()),
       ),
+      ...emptySocialOverrides(),
     ];
 
     testWidgets('tile and detail use the same tag (scoped and default)', (

@@ -33,4 +33,62 @@ void main() {
       ],
     ),
   );
+
+  themedGolden(
+    'product_card_favorite',
+    () => Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          width: 159,
+          child: ProductCard(
+            name: 'Heart off',
+            storeName: 'Acme Store',
+            price: 1299.5,
+            image: const AssetImageSource(_asset),
+            onAdd: () {},
+            onFavorite: () {},
+          ),
+        ),
+        const SizedBox(width: 10),
+        SizedBox(
+          width: 159,
+          child: ProductCard(
+            name: 'Heart on',
+            storeName: 'Acme Store',
+            price: 1299.5,
+            image: const AssetImageSource(_asset),
+            onAdd: () {},
+            isFavorite: true,
+            onFavorite: () {},
+          ),
+        ),
+      ],
+    ),
+  );
+
+  themedGolden(
+    'product_card_favorite_rail',
+    () => Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ProductCard(
+          variant: ProductCardVariant.rail,
+          name: 'Rail off',
+          price: 99,
+          image: const AssetImageSource(_asset),
+          onFavorite: () {},
+        ),
+        const SizedBox(width: 10),
+        ProductCard(
+          variant: ProductCardVariant.rail,
+          name: 'Rail on',
+          price: 99,
+          image: const AssetImageSource(_asset),
+          isFavorite: true,
+          onFavorite: () {},
+        ),
+      ],
+    ),
+  );
 }

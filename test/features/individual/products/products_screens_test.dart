@@ -19,6 +19,7 @@ import 'package:vendora_mobile/features/shared/widgets/error_retry_view.dart';
 import 'package:vendora_mobile/features/shared/widgets/skeleton.dart';
 
 import '../../../support/fake_token_storage.dart';
+import '../../../support/social_overrides.dart';
 
 class MockProductService extends Mock implements ProductService {}
 
@@ -46,6 +47,7 @@ void main() {
       authProvider.overrideWith(
         (ref) => AuthNotifier(MockAuthService(), FakeTokenStorage()),
       ),
+      ...emptySocialOverrides(),
     ],
     child: MaterialApp(theme: AppTheme.light, home: child),
   );

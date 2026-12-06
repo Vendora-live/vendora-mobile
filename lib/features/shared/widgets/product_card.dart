@@ -35,6 +35,9 @@ class ProductCard extends StatelessWidget {
     this.addTooltip,
     this.heroTag,
     this.featuredLabel,
+    this.isFavorite = false,
+    this.onFavorite,
+    this.favoriteLabel,
   });
 
   final ProductCardVariant variant;
@@ -51,6 +54,14 @@ class ProductCard extends StatelessWidget {
   /// Small pill above the name on the featured card.
   final String? featuredLabel;
 
+  /// Heart in the top-left corner of the image. [onFavorite] null hides it
+  /// (screens that don't know about favourites keep their old look).
+  final bool isFavorite;
+  final VoidCallback? onFavorite;
+
+  /// Semantic label / tooltip of the heart ("Add to favorites" ...).
+  final String? favoriteLabel;
+
   @override
   Widget build(BuildContext context) => switch (variant) {
     ProductCardVariant.grid => _grid(context),
@@ -60,6 +71,26 @@ class ProductCard extends StatelessWidget {
 
   Widget _hero(Widget child) =>
       heroTag == null ? child : Hero(tag: heroTag!, child: child);
+
+  /// [image] with the favourite heart pinned to its top-left corner.
+  Widget _withHeart(Widget image) => onFavorite == null
+      ? image
+      : Stack(
+          fit: StackFit.passthrough,
+          children: [
+            image,
+            Positioned(
+              top: 0,
+              left: 0,
+              child: FavoriteButton(
+                key: const Key('productCard.favorite'),
+                isFavorite: isFavorite,
+                onPressed: onFavorite!,
+                label: favoriteLabel,
+              ),
+            ),
+          ],
+        );
 
   Widget _grid(BuildContext context) {
     final t = context.tokens;
@@ -90,11 +121,13 @@ class ProductCard extends StatelessWidget {
                     // Slightly taller than square (1 : 1.075).
                     child: AspectRatio(
                       aspectRatio: 1 / 1.075,
-                      child: _hero(
-                        AppImage(
-                          key: const Key('productCard.image'),
-                          source: image,
-                          fallbackAsset: fallbackAsset,
+                      child: _withHeart(
+                        _hero(
+                          AppImage(
+                            key: const Key('productCard.image'),
+                            source: image,
+                            fallbackAsset: fallbackAsset,
+                          ),
                         ),
                       ),
                     ),
@@ -164,13 +197,15 @@ class ProductCard extends StatelessWidget {
             children: [
               ClipRRect(
                 borderRadius: BorderRadius.circular(t.radiusImage),
-                child: _hero(
-                  AppImage(
-                    key: const Key('productCard.image'),
-                    source: image,
-                    fallbackAsset: fallbackAsset,
-                    width: t.railCardImage,
-                    height: t.railCardImage,
+                child: _withHeart(
+                  _hero(
+                    AppImage(
+                      key: const Key('productCard.image'),
+                      source: image,
+                      fallbackAsset: fallbackAsset,
+                      width: t.railCardImage,
+                      height: t.railCardImage,
+                    ),
                   ),
                 ),
               ),
@@ -219,11 +254,13 @@ class ProductCard extends StatelessWidget {
                       borderRadius: BorderRadius.circular(t.radiusImage),
                       child: SizedBox.square(
                         dimension: side,
-                        child: _hero(
-                          AppImage(
-                            key: const Key('productCard.image'),
-                            source: image,
-                            fallbackAsset: fallbackAsset,
+                        child: _withHeart(
+                          _hero(
+                            AppImage(
+                              key: const Key('productCard.image'),
+                              source: image,
+                              fallbackAsset: fallbackAsset,
+                            ),
                           ),
                         ),
                       ),
@@ -373,6 +410,112 @@ class _AddButtonState extends State<_AddButton> {
                   key: ValueKey(_added),
                   size: 18,
                   color: t.onPrimary,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Round heart button for a product image corner: outline when off, filled
+/// with the `favorite` token when on, a small pop when it turns on.
+/// The hit area is [VendoraTokens.minTouch] square; the visible disc is 32.
+class FavoriteButton extends StatefulWidget {
+  const FavoriteButton({
+    super.key,
+    required this.isFavorite,
+    required this.onPressed,
+    this.label,
+  });
+
+  final bool isFavorite;
+  final VoidCallback onPressed;
+
+  /// Semantic label and tooltip, already translated.
+  final String? label;
+
+  @override
+  State<FavoriteButton> createState() => _FavoriteButtonState();
+}
+
+class _FavoriteButtonState extends State<FavoriteButton>
+    with SingleTickerProviderStateMixin {
+  // 0 -> 1 drives the pop; rests at 1 (full size).
+  late final AnimationController _pop = AnimationController(
+    vsync: this,
+    duration: VendoraTokens.durBase,
+    value: 1,
+  );
+
+  @override
+  void didUpdateWidget(FavoriteButton old) {
+    super.didUpdateWidget(old);
+    if (widget.isFavorite && !old.isFavorite && !reduceMotion(context)) {
+      _pop.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _pop.dispose();
+    super.dispose();
+  }
+
+  void _tap() {
+    HapticFeedback.selectionClick();
+    widget.onPressed();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final on = widget.isFavorite;
+    return Semantics(
+      container: true,
+      label: widget.label,
+      button: true,
+      selected: on,
+      excludeSemantics: true,
+      onTap: _tap,
+      child: Tooltip(
+        message: widget.label ?? '',
+        excludeFromSemantics: true,
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            onTap: _tap,
+            customBorder: const CircleBorder(),
+            child: SizedBox.square(
+              dimension: t.minTouch,
+              child: Center(
+                child: AnimatedBuilder(
+                  animation: _pop,
+                  builder: (_, child) => Transform.scale(
+                    key: const Key('favorite.pop'),
+                    scale:
+                        0.6 +
+                        0.4 * VendoraTokens.curvePop.transform(_pop.value),
+                    child: child,
+                  ),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: t.card.withValues(alpha: 0.92),
+                      shape: BoxShape.circle,
+                    ),
+                    child: SizedBox.square(
+                      dimension: 32,
+                      child: Icon(
+                        on
+                            ? Icons.favorite_rounded
+                            : Icons.favorite_border_rounded,
+                        size: 18,
+                        color: on ? t.favorite : t.muted,
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),
