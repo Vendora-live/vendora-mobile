@@ -24,6 +24,42 @@ void main() {
     service = StoreService(dio);
   });
 
+  test(
+    'getMyReviewedStoreIds -> GET /api/store-reviews/my, all pages',
+    () async {
+      Map<String, dynamic> page(int n, List<int> storeIds) => {
+        'payload': {
+          'content': [
+            for (final id in storeIds)
+              {
+                'id': id * 10,
+                'storeId': id,
+                'deliveryRating': 5,
+                'communicationRating': 4,
+                'packagingRating': 5,
+                'averageRating': 4.7,
+              },
+          ],
+          'pageNumber': n,
+          'pageSize': 50,
+          'totalElement': 51,
+        },
+      };
+      adapter
+        ..onGet(
+          '/api/store-reviews/my',
+          (s) => s.reply(200, page(0, [4, 5])),
+          queryParameters: {'pageNumber': 0, 'pageSize': 50},
+        )
+        ..onGet(
+          '/api/store-reviews/my',
+          (s) => s.reply(200, page(1, [6])),
+          queryParameters: {'pageNumber': 1, 'pageSize': 50},
+        );
+      expect(await service.getMyReviewedStoreIds(), {4, 5, 6});
+    },
+  );
+
   test('getStores -> GET /api/stores with pageNumber/pageSize', () async {
     adapter.onGet(
       '/api/stores',
@@ -73,7 +109,7 @@ void main() {
         _page([
           {
             'id': 5,
-            'userEmail': 'f***@gmail.com',
+            'reviewerName': 'F*** D***',
             'deliveryRating': 5,
             'communicationRating': 4,
             'packagingRating': 3,
@@ -84,7 +120,7 @@ void main() {
       queryParameters: {'pageNumber': 0, 'pageSize': 10},
     );
     final page = await service.getReviews(2);
-    expect(page.content.single.userEmail, 'f***@gmail.com');
+    expect(page.content.single.reviewerName, 'F*** D***');
   });
 
   test('getScore -> GET /api/store-reviews/store/{id}/score', () async {

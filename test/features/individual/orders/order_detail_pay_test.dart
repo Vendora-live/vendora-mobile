@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:vendora_mobile/core/api/app_exception.dart';
 import 'package:vendora_mobile/core/models/order.dart';
 import 'package:vendora_mobile/core/services/order_service.dart';
 import 'package:vendora_mobile/core/theme/app_theme.dart';
@@ -141,6 +142,33 @@ void main() {
     await t.pumpAndSettle();
     expect(find.byKey(const Key('paymentSuccess')), findsNothing);
     verify(() => service.getOrder(5)).called(1);
+    expect(find.byKey(const Key('order-pay-now')), findsNothing);
+  });
+
+  // Lost webhook: Stripe charged the card, the backend marks the order paid
+  // while answering PAYMENT_ALREADY_COMPLETED. The screen must show it paid.
+  testWidgets('already paid answer refreshes the order', (t) async {
+    var status = OrderStatus.PENDING;
+    when(() => service.getOrder(5)).thenAnswer((_) async => _order(status));
+    when(() => service.createPaymentIntent(5)).thenAnswer((_) async {
+      status = OrderStatus.PAID;
+      throw const ValidationException(
+        'Payment is already completed : 5',
+        'PAYMENT_ALREADY_COMPLETED',
+      );
+    });
+    await pump(t);
+    await t.pumpAndSettle();
+
+    await t.tap(
+      find.descendant(
+        of: find.byKey(const Key('order-pay-now')),
+        matching: find.byType(AppButton),
+      ),
+    );
+    await t.pumpAndSettle();
+
+    expect(paid, isEmpty);
     expect(find.byKey(const Key('order-pay-now')), findsNothing);
   });
 }

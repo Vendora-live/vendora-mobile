@@ -31,6 +31,7 @@ final _reviews = [
   Review(
     id: 1,
     productId: 1,
+    reviewerName: 'F*** D***',
     starRating: 5,
     commentText:
         'Noise cancelling works even on the metro, battery lasts two days.',
@@ -39,6 +40,7 @@ final _reviews = [
   Review(
     id: 2,
     productId: 1,
+    reviewerName: 'A***',
     starRating: 4,
     commentText: 'Great sound, a bit tight over the ears.',
     createdAt: DateTime(2026, 11, 28),

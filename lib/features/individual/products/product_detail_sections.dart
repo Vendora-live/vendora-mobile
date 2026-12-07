@@ -5,10 +5,12 @@ import 'package:go_router/go_router.dart';
 import '../../../core/models/product.dart';
 import '../../../core/theme/vendora_tokens.dart';
 import '../../shared/providers/auth_provider.dart';
+import '../../shared/providers/my_reviews_provider.dart';
 import '../../shared/providers/product_reviews_provider.dart';
 import '../../shared/sheets/product_review_sheet.dart';
 import '../../shared/widgets/app_button.dart';
 import '../../shared/widgets/login_prompt.dart';
+import '../../shared/widgets/reviewed_label.dart';
 import '../../shared/widgets/skeleton.dart';
 import '../../shared/widgets/star_rating.dart';
 import 'ask_question_sheet.dart';
@@ -161,6 +163,7 @@ class ProductReviewsSection extends ConsumerWidget {
     );
     if (done == true) {
       ref.invalidate(productDetailProvider(product.id));
+      ref.invalidate(reviewedProductIdsProvider);
       if (context.mounted) {
         ScaffoldMessenger.of(
           context,
@@ -203,14 +206,24 @@ class ProductReviewsSection extends ConsumerWidget {
                     ReviewTile(review: r),
                 ]),
         ),
-        AppButton(
-          key: const Key('detail.writeReview'),
-          label: 'reviews.write'.tr(),
-          icon: Icons.edit_outlined,
-          variant: AppButtonVariant.secondary,
-          expanded: true,
-          onPressed: () => _write(context, ref),
-        ),
+        if (ref
+                .watch(reviewedProductIdsProvider)
+                .valueOrNull
+                ?.contains(product.id) ??
+            false)
+          ReviewedLabel(
+            key: const Key('detail.reviewed'),
+            label: 'reviews.alreadyReviewed'.tr(),
+          )
+        else
+          AppButton(
+            key: const Key('detail.writeReview'),
+            label: 'reviews.write'.tr(),
+            icon: Icons.edit_outlined,
+            variant: AppButtonVariant.secondary,
+            expanded: true,
+            onPressed: () => _write(context, ref),
+          ),
       ],
     );
   }

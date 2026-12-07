@@ -16,7 +16,8 @@ import 'products_controller.dart';
 /// 2-column grid shared by the Explore home and the product list.
 const productGridDelegate = SliverGridDelegateWithFixedCrossAxisCount(
   crossAxisCount: 2,
-  childAspectRatio: 0.53,
+  // 0.51 leaves room for the "★ 4.5 (6)" row on a ~150 dp column.
+  childAspectRatio: 0.51,
   crossAxisSpacing: VendoraTokens.gridGap,
   mainAxisSpacing: VendoraTokens.gridGap,
 );
@@ -131,6 +132,8 @@ class ProductTile extends ConsumerWidget {
       isFavorite: favorite,
       onFavorite: () => toggleFavorite(context, ref, product.id),
       favoriteLabel: favorite ? 'wishlist.remove'.tr() : 'wishlist.add'.tr(),
+      rating: product.averageRating,
+      reviewCount: product.reviewCount,
     );
   }
 }

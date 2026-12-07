@@ -41,6 +41,9 @@ List<Override> emptySocialOverrides() {
     ),
   );
   when(() => wishlist.getMyProductIds()).thenAnswer((_) async => <int>{});
+  when(
+    () => reviews.getMyReviewedProductIds(),
+  ).thenAnswer((_) async => <int>{});
   return [
     reviewServiceProvider.overrideWithValue(reviews),
     questionServiceProvider.overrideWithValue(questions),

@@ -123,6 +123,8 @@
     "rateProduct": "Rate",
     "requestRefund": "Request refund",
     "rateStore": "Rate the store",
+    "storeRated": "Store rated",
+    "reviewed": "Reviewed",
     "refundDaysLeft": "You have {} days left to request a refund",
     "shipment": {
       "notShipped": "Not shipped yet",
@@ -160,6 +162,7 @@
     "server": "Server error. Please try again later.",
     "unknown": "Something went wrong. Please try again.",
     "backend": {
+      "PAYMENT_ALREADY_COMPLETED": "This order has already been paid.",
       "COUPON_NOT_FOUND": "We couldn't find this coupon. Check the code and try again.",
       "COUPON_EXPIRED": "This coupon has expired.",
       "COUPON_USAGE_LIMIT_REACHED": "This coupon has reached its usage limit.",
@@ -249,6 +252,7 @@
     "empty": "No reviews yet",
     "emptyHint": "Reviews from people who received this product show up here.",
     "write": "Write a review",
+    "alreadyReviewed": "You reviewed this product",
     "verifiedBuyer": "Verified buyer",
     "submitted": "Thanks, your review is posted.",
     "tapToRate": "Tap a star to rate",

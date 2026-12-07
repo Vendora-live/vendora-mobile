@@ -9,6 +9,7 @@ import '../../../core/models/refund.dart';
 import '../../../core/api/app_exception.dart';
 import '../../../core/services/order_service.dart';
 import '../../../core/theme/vendora_tokens.dart';
+import '../../shared/providers/my_reviews_provider.dart';
 import '../../shared/sheets/product_review_sheet.dart';
 import '../../shared/sheets/refund_sheet.dart';
 import '../../shared/sheets/store_review_sheet.dart';
@@ -18,6 +19,7 @@ import '../../shared/widgets/bottom_action_bar.dart';
 import '../../shared/widgets/error_retry_view.dart';
 import '../../shared/widgets/payment_success.dart';
 import '../../shared/widgets/price_text.dart';
+import '../../shared/widgets/reviewed_label.dart';
 import '../../shared/widgets/skeleton.dart';
 import '../../shared/widgets/status_badge.dart';
 import '../checkout/stripe_payment.dart';
@@ -213,44 +215,50 @@ class _ItemList extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: VendoraTokens.s10),
               child: Divider(height: 1, color: t.line),
             ),
-          Row(
-            children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(t.radiusChip),
-                child: AppImage(
-                  source: items[i].image,
-                  width: t.cartThumb,
-                  height: t.cartThumb,
+          InkWell(
+            key: Key('order-item-${items[i].id}'),
+            onTap: () =>
+                context.push('/individual/products/${items[i].productId}'),
+            borderRadius: BorderRadius.circular(t.radiusChip),
+            child: Row(
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(t.radiusChip),
+                  child: AppImage(
+                    source: items[i].image,
+                    width: t.cartThumb,
+                    height: t.cartThumb,
+                  ),
                 ),
-              ),
-              const SizedBox(width: VendoraTokens.s12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      items[i].productName,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: tt.titleSmall!.copyWith(color: t.fg),
-                    ),
-                    const SizedBox(height: VendoraTokens.s4),
-                    Row(
-                      children: [
-                        Text(
-                          '${items[i].quantity} ×',
-                          style: tt.bodySmall!.copyWith(color: t.muted),
-                        ),
-                        const SizedBox(width: VendoraTokens.s4),
-                        PriceText(items[i].price, size: PriceSize.small),
-                      ],
-                    ),
-                  ],
+                const SizedBox(width: VendoraTokens.s12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        items[i].productName,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: tt.titleSmall!.copyWith(color: t.fg),
+                      ),
+                      const SizedBox(height: VendoraTokens.s4),
+                      Row(
+                        children: [
+                          Text(
+                            '${items[i].quantity} ×',
+                            style: tt.bodySmall!.copyWith(color: t.muted),
+                          ),
+                          const SizedBox(width: VendoraTokens.s4),
+                          PriceText(items[i].price, size: PriceSize.small),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(width: VendoraTokens.s8),
-              PriceText(items[i].subtotal),
-            ],
+                const SizedBox(width: VendoraTokens.s8),
+                PriceText(items[i].subtotal),
+              ],
+            ),
           ),
           if (actionsFor?.call(items[i]) case final actions?) ...[
             const SizedBox(height: VendoraTokens.s8),
@@ -358,18 +366,31 @@ class _SubOrderCard extends ConsumerWidget {
             ],
             if (delivered && storeId != null && storeId != 0) ...[
               const SizedBox(height: VendoraTokens.s12),
-              AppButton(
-                key: Key('rate-store-${order.id}'),
-                label: 'orders.rateStore'.tr(),
-                icon: Icons.storefront_outlined,
-                variant: AppButtonVariant.secondary,
-                expanded: true,
-                onPressed: () => showStoreReviewSheet(
-                  context,
-                  storeId: storeId,
-                  storeName: storeName ?? '',
+              if (ref
+                      .watch(reviewedStoreIdsProvider)
+                      .valueOrNull
+                      ?.contains(storeId) ??
+                  false)
+                ReviewedLabel(
+                  key: Key('store-rated-${order.id}'),
+                  label: 'orders.storeRated'.tr(),
+                )
+              else
+                AppButton(
+                  key: Key('rate-store-${order.id}'),
+                  label: 'orders.rateStore'.tr(),
+                  icon: Icons.storefront_outlined,
+                  variant: AppButtonVariant.secondary,
+                  expanded: true,
+                  onPressed: () async {
+                    final done = await showStoreReviewSheet(
+                      context,
+                      storeId: storeId,
+                      storeName: storeName ?? '',
+                    );
+                    if (done == true) ref.invalidate(reviewedStoreIdsProvider);
+                  },
                 ),
-              ),
             ],
           ],
         ),
@@ -392,21 +413,37 @@ class _ItemActions extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final request = refund;
+    final reviewed =
+        ref
+            .watch(reviewedProductIdsProvider)
+            .valueOrNull
+            ?.contains(item.productId) ??
+        false;
     return Row(
       children: [
         Expanded(
-          child: AppButton(
-            key: Key('review-button-${item.id}'),
-            label: 'orders.rateProduct'.tr(),
-            icon: Icons.star_outline_rounded,
-            variant: AppButtonVariant.secondary,
-            expanded: true,
-            onPressed: () => showProductReviewSheet(
-              context,
-              productId: item.productId,
-              productName: item.productName,
-            ),
-          ),
+          child: reviewed
+              ? ReviewedLabel(
+                  key: Key('reviewed-${item.id}'),
+                  label: 'orders.reviewed'.tr(),
+                )
+              : AppButton(
+                  key: Key('review-button-${item.id}'),
+                  label: 'orders.rateProduct'.tr(),
+                  icon: Icons.star_outline_rounded,
+                  variant: AppButtonVariant.secondary,
+                  expanded: true,
+                  onPressed: () async {
+                    final done = await showProductReviewSheet(
+                      context,
+                      productId: item.productId,
+                      productName: item.productName,
+                    );
+                    if (done == true) {
+                      ref.invalidate(reviewedProductIdsProvider);
+                    }
+                  },
+                ),
         ),
         if (request != null || canRefund) ...[
           const SizedBox(width: VendoraTokens.s8),
@@ -470,9 +507,11 @@ class _PayBarState extends ConsumerState<_PayBar> {
         );
       }
     } catch (e) {
-      messenger.showSnackBar(
-        SnackBar(content: Text(AppException.from(e).messageKey.tr())),
-      );
+      messenger.showSnackBar(SnackBar(content: Text(appExceptionText(e))));
+      // e.g. PAYMENT_ALREADY_COMPLETED: the backend may have just marked it
+      // paid (lost webhook), so show the current status.
+      ref.invalidate(orderDetailProvider(widget.order.id));
+      ref.invalidate(ordersProvider);
     } finally {
       if (mounted) setState(() => _busy = false);
     }

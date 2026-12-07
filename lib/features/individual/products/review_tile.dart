@@ -3,9 +3,10 @@ import 'package:flutter/material.dart';
 import '../../../core/models/review.dart';
 import '../../../core/theme/vendora_tokens.dart';
 import '../../shared/widgets/star_rating.dart';
+import '../../shared/widgets/verified_badge.dart';
 
-/// One product review. The backend sends no reviewer name, and only buyers
-/// who received the product can review, so the label is "Verified buyer".
+/// One product review: masked reviewer name, then a "Verified buyer" badge
+/// (only buyers who received the product can review).
 class ReviewTile extends StatelessWidget {
   const ReviewTile({super.key, required this.review});
 
@@ -33,7 +34,9 @@ class ReviewTile extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    'reviews.verifiedBuyer'.tr(),
+                    review.reviewerName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: tt.labelLarge!.copyWith(
                       color: t.fg,
                       fontWeight: FontWeight.w700,
@@ -48,6 +51,20 @@ class ReviewTile extends StatelessWidget {
               ],
             ),
             const SizedBox(height: VendoraTokens.s4),
+            Row(
+              children: [
+                const VerifiedBadge(),
+                const SizedBox(width: VendoraTokens.s6),
+                Text(
+                  'reviews.verifiedBuyer'.tr(),
+                  style: tt.bodySmall!.copyWith(
+                    color: t.muted,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: VendoraTokens.s6),
             StarRating(value: review.starRating.toDouble()),
             if (comment.isNotEmpty) ...[
               const SizedBox(height: VendoraTokens.s6),

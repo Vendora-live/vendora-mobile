@@ -54,10 +54,11 @@ class StoreScore {
   bool get hasReviews => totalReviews > 0;
 }
 
-/// `DtoStoreReview`; [userEmail] is masked by the backend (`f***@gmail.com`).
+/// `DtoStoreReview`; [reviewerName] is masked by the backend (`F*** D***`).
 class StoreReview {
   final int id;
-  final String userEmail;
+  final int? storeId;
+  final String reviewerName;
   final int deliveryRating;
   final int communicationRating;
   final int packagingRating;
@@ -67,7 +68,8 @@ class StoreReview {
 
   const StoreReview({
     required this.id,
-    this.userEmail = '',
+    this.storeId,
+    this.reviewerName = '',
     required this.deliveryRating,
     required this.communicationRating,
     required this.packagingRating,
@@ -78,7 +80,8 @@ class StoreReview {
 
   factory StoreReview.fromJson(Map<String, dynamic> json) => StoreReview(
     id: (json['id'] as num).toInt(),
-    userEmail: json['userEmail'] as String? ?? '',
+    storeId: (json['storeId'] as num?)?.toInt(),
+    reviewerName: json['reviewerName'] as String? ?? '',
     deliveryRating: (json['deliveryRating'] as num?)?.toInt() ?? 0,
     communicationRating: (json['communicationRating'] as num?)?.toInt() ?? 0,
     packagingRating: (json['packagingRating'] as num?)?.toInt() ?? 0,

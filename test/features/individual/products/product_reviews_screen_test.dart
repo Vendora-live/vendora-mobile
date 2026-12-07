@@ -16,6 +16,7 @@ import 'package:vendora_mobile/features/shared/providers/auth_provider.dart';
 import 'package:vendora_mobile/features/shared/widgets/empty_state.dart';
 import 'package:vendora_mobile/features/shared/widgets/error_retry_view.dart';
 import 'package:vendora_mobile/features/shared/widgets/skeleton.dart';
+import 'package:vendora_mobile/features/shared/widgets/verified_badge.dart';
 
 import '../../../support/signed_in.dart';
 
@@ -34,6 +35,7 @@ PageableResponse<Review> _page(List<Review> r, {int pages = 1}) =>
 Review _r(int id) => Review(
   id: id,
   productId: 7,
+  reviewerName: 'R*** $id',
   starRating: 5,
   commentText: 'Comment $id',
   createdAt: DateTime(2026, 12, 1),
@@ -46,6 +48,7 @@ void main() {
   setUp(() {
     service = MockReviewService();
     products = MockProductService();
+    when(() => service.getMyReviewedProductIds()).thenAnswer((_) async => {});
     when(() => products.getProduct(7)).thenAnswer(
       (_) async =>
           Product(id: 7, name: 'Kulaklık', unitPrice: 5, stockQuantity: 1),
@@ -123,7 +126,9 @@ void main() {
     expect(find.byKey(const Key('reviews.write')), findsOneWidget);
   });
 
-  testWidgets('data lists reviews with the anonymised buyer label', (t) async {
+  testWidgets('data lists reviews with masked name and verified badge', (
+    t,
+  ) async {
     when(
       () => service.getProductReviews(7, page: 0),
     ).thenAnswer((_) async => _page([_r(1), _r(2)]));
@@ -131,6 +136,9 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('Comment 1'), findsOneWidget);
     expect(find.text('Comment 2'), findsOneWidget);
+    expect(find.text('R*** 1'), findsOneWidget);
+    expect(find.text('R*** 2'), findsOneWidget);
+    expect(find.byType(VerifiedBadge), findsNWidgets(2));
     expect(find.text('reviews.verifiedBuyer'), findsNWidgets(2));
   });
 
@@ -167,5 +175,18 @@ void main() {
     await t.tap(find.byKey(const Key('reviews.write')));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('sheet.productReview')), findsOneWidget);
+  });
+
+  testWidgets('already reviewed: done label instead of write button', (
+    t,
+  ) async {
+    when(
+      () => service.getProductReviews(7, page: 0),
+    ).thenAnswer((_) async => _page([_r(1)]));
+    when(() => service.getMyReviewedProductIds()).thenAnswer((_) async => {7});
+    await pump(t, signedIn: true);
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('reviews.write')), findsNothing);
+    expect(find.byKey(const Key('reviews.reviewed')), findsOneWidget);
   });
 }

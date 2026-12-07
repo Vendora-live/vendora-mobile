@@ -1,12 +1,14 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
 import '../../../core/theme/motion.dart';
 import '../../../core/theme/vendora_tokens.dart';
 import '../../../core/utils/image_url.dart';
 import 'app_image.dart';
 import 'pressable.dart';
 import 'price_text.dart';
+import 'star_rating.dart';
 
 enum ProductCardVariant { grid, rail, featured }
 
@@ -38,6 +40,8 @@ class ProductCard extends StatelessWidget {
     this.isFavorite = false,
     this.onFavorite,
     this.favoriteLabel,
+    this.rating,
+    this.reviewCount,
   });
 
   final ProductCardVariant variant;
@@ -61,6 +65,31 @@ class ProductCard extends StatelessWidget {
 
   /// Semantic label / tooltip of the heart ("Add to favorites" ...).
   final String? favoriteLabel;
+
+  /// Average review score and count; the row shows only when reviewed.
+  final double? rating;
+  final int? reviewCount;
+
+  /// "★ 4.5 (6)" under the name, or nothing for an unreviewed product.
+  Widget? _ratingRow(BuildContext context) {
+    final count = reviewCount ?? 0;
+    final avg = rating;
+    if (avg == null || count == 0) return null;
+    final locale = Localizations.maybeLocaleOf(context)?.toString() ?? 'en';
+    final value = NumberFormat.decimalPatternDigits(
+      locale: locale,
+      decimalDigits: 1,
+    ).format(avg);
+    return Padding(
+      padding: const EdgeInsets.only(top: VendoraTokens.s4),
+      child: StarRating.compact(
+        key: const Key('productCard.rating'),
+        value: avg,
+        label: '$value ($count)',
+        size: 12,
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) => switch (variant) {
@@ -155,6 +184,7 @@ class ProductCard extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: tt.bodySmall!.copyWith(color: t.fg),
                         ),
+                        ?_ratingRow(context),
                       ],
                     ),
                   ),
@@ -216,6 +246,7 @@ class ProductCard extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: tt.labelMedium!.copyWith(color: t.fg),
               ),
+              ?_ratingRow(context),
               const SizedBox(height: VendoraTokens.s4),
               PriceText(price),
             ],
@@ -312,6 +343,7 @@ class ProductCard extends StatelessWidget {
                               overflow: TextOverflow.ellipsis,
                               style: tt.titleSmall!.copyWith(color: t.fg),
                             ),
+                            ?_ratingRow(context),
                             const Spacer(),
                             Row(
                               children: [

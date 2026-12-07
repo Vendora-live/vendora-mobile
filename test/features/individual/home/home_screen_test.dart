@@ -96,6 +96,35 @@ void main() {
     pageNumber: 0,
   );
 
+  // The rail has a fixed height: two-line names plus the "★ 4.5 (6)" row
+  // must still fit (it overflowed by 5 px on a device).
+  testWidgets('rail cards with long names and ratings do not overflow', (
+    t,
+  ) async {
+    Product rated(int id) => Product(
+      id: id,
+      name: 'A long product name that wraps onto two lines $id',
+      unitPrice: 14999.99,
+      stockQuantity: 3,
+      storeName: 'S',
+      averageRating: 3.8,
+      reviewCount: 128,
+    );
+    stubList(
+      () async => PageableResponse(
+        content: [rated(1), rated(2), rated(3)],
+        totalPages: 1,
+        totalElements: 3,
+        pageNumber: 0,
+      ),
+    );
+    await t.pumpWidget(app());
+    await t.pumpAndSettle();
+
+    expect(t.takeException(), isNull);
+    expect(find.text('3.8 (128)'), findsWidgets);
+  });
+
   testWidgets('shows skeletons while loading, then content', (t) async {
     final c = Completer<PageableResponse<Product>>();
     stubList(() => c.future);

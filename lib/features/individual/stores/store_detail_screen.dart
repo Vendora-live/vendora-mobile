@@ -588,9 +588,9 @@ class _ReviewTile extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  review.userEmail.isEmpty
+                  review.reviewerName.isEmpty
                       ? 'stores.anonymous'.tr()
-                      : review.userEmail,
+                      : review.reviewerName,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: tt.labelLarge!.copyWith(color: t.fg),

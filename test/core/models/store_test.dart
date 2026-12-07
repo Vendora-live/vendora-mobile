@@ -52,14 +52,14 @@ void main() {
       'updatedAt': '2026-01-02T09:59:30',
       'storeId': 2,
       'userId': 7,
-      'userEmail': 'f***@gmail.com',
+      'reviewerName': 'F*** D***',
       'deliveryRating': 5,
       'communicationRating': 4,
       'packagingRating': 3,
       'averageRating': 4.0,
       'commentText': 'Fast',
     });
-    expect(r.userEmail, 'f***@gmail.com');
+    expect(r.reviewerName, 'F*** D***');
     expect(r.deliveryRating, 5);
     expect(r.communicationRating, 4);
     expect(r.packagingRating, 3);
@@ -68,7 +68,7 @@ void main() {
     expect(r.createdAt, DateTime(2026, 1, 2, 9, 59, 30));
   });
 
-  test('StoreReview tolerates a missing comment and email', () {
+  test('StoreReview tolerates a missing comment and name', () {
     final r = StoreReview.fromJson({
       'id': 5,
       'deliveryRating': 5,
@@ -77,6 +77,6 @@ void main() {
       'averageRating': 5,
     });
     expect(r.commentText, isNull);
-    expect(r.userEmail, '');
+    expect(r.reviewerName, '');
   });
 }

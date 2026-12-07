@@ -132,16 +132,16 @@ void main() {
     expect(find.text('TeknoMarket'), findsWidgets); // header still there
   });
 
-  testWidgets('reviews tab lists masked email, comment and sub-ratings', (
+  testWidgets('reviews tab lists masked name, comment and sub-ratings', (
     t,
   ) async {
     stubStoreService(service);
     await pumpTall(t, app());
     await t.tap(find.byKey(const Key('store.tab.reviews')));
     await t.pumpAndSettle();
-    expect(find.text('f***@gmail.com'), findsOneWidget);
+    expect(find.text('F*** D***'), findsOneWidget);
     expect(find.text('Arrived the next day.'), findsOneWidget);
-    expect(find.text('a***@outlook.com'), findsOneWidget);
+    expect(find.text('A***'), findsOneWidget);
     expect(find.byType(ProductCard), findsNothing);
   });
 

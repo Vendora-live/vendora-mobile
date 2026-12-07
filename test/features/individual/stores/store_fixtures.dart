@@ -44,14 +44,14 @@ Product product(int id) => Product(
 
 StoreReview storeReview(
   int id, {
-  String email = 'f***@gmail.com',
+  String name = 'F*** D***',
   String? comment = 'Arrived the next day.',
   int d = 5,
   int c = 4,
   int p = 3,
 }) => StoreReview(
   id: id,
-  userEmail: email,
+  reviewerName: name,
   deliveryRating: d,
   communicationRating: c,
   packagingRating: p,
@@ -78,11 +78,7 @@ void stubStoreService(
   ).thenAnswer((_) async => pageOf(products ?? [product(1), product(2)]));
   when(() => s.getReviews(2, page: any(named: 'page'))).thenAnswer(
     (_) async => pageOf(
-      reviews ??
-          [
-            storeReview(1),
-            storeReview(2, email: 'a***@outlook.com', comment: null),
-          ],
+      reviews ?? [storeReview(1), storeReview(2, name: 'A***', comment: null)],
     ),
   );
 }

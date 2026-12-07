@@ -68,6 +68,37 @@ void main() {
   );
 
   themedGolden(
+    'product_card_rating',
+    () => Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          width: 159,
+          child: ProductCard(
+            name: 'Wireless Headphones with a very long name',
+            storeName: 'Acme Store',
+            price: 1299.5,
+            image: const AssetImageSource(_asset),
+            onAdd: () {},
+            onFavorite: () {},
+            rating: 4.46,
+            reviewCount: 128,
+          ),
+        ),
+        const SizedBox(width: 10),
+        const ProductCard(
+          variant: ProductCardVariant.rail,
+          name: 'Rail with rating',
+          price: 99,
+          image: AssetImageSource(_asset),
+          rating: 3.8,
+          reviewCount: 6,
+        ),
+      ],
+    ),
+  );
+
+  themedGolden(
     'product_card_favorite_rail',
     () => Row(
       crossAxisAlignment: CrossAxisAlignment.start,

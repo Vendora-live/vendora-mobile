@@ -24,6 +24,34 @@ void main() {
     service = ReviewService(dio);
   });
 
+  test(
+    'getMyReviewedProductIds -> GET /api/reviews/my-reviews, all pages',
+    () async {
+      Map<String, dynamic> page(int n, List<int> productIds) => {
+        'payload': {
+          'content': [
+            for (final id in productIds) {..._review, 'productId': id},
+          ],
+          'pageNumber': n,
+          'pageSize': 50,
+          'totalElement': 51,
+        },
+      };
+      adapter
+        ..onGet(
+          '/api/reviews/my-reviews',
+          (s) => s.reply(200, page(0, [11, 12])),
+          queryParameters: {'pageNumber': 0, 'pageSize': 50},
+        )
+        ..onGet(
+          '/api/reviews/my-reviews',
+          (s) => s.reply(200, page(1, [13])),
+          queryParameters: {'pageNumber': 1, 'pageSize': 50},
+        );
+      expect(await service.getMyReviewedProductIds(), {11, 12, 13});
+    },
+  );
+
   test('getProductReviews -> GET /api/reviews/product/{id} paged', () async {
     adapter.onGet(
       '/api/reviews/product/11',

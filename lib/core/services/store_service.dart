@@ -39,6 +39,27 @@ class StoreService {
     return PageableResponse.fromJson(_payload(response), Store.fromJson);
   }
 
+  /// Stores the signed-in user already rated (all pages of my store
+  /// reviews): the backend allows one review per store.
+  Future<Set<int>> getMyReviewedStoreIds() async {
+    const size = 50;
+    final ids = <int>{};
+    var page = 0;
+    while (true) {
+      final response = await _dio.get(
+        Endpoints.myStoreReviews,
+        queryParameters: _paging(page, size),
+      );
+      final result = PageableResponse.fromJson(
+        _payload(response),
+        StoreReview.fromJson,
+      );
+      ids.addAll(result.content.map((r) => r.storeId).whereType<int>());
+      page++;
+      if (page >= result.totalPages) return ids;
+    }
+  }
+
   Future<Store> getStore(int id) async {
     final response = await _dio.get(Endpoints.storeDetail(id));
     return Store.fromJson(_payload(response));

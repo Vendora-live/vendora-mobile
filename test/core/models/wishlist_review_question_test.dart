@@ -45,11 +45,13 @@ void main() {
       'createdAt': '2026-12-01T10:30:00',
       'productId': 11,
       'userId': 4,
+      'reviewerName': 'F*** D***',
       'starRating': 4,
       'commentText': 'Great',
       'sentiment': 'POSITIVE',
     });
     expect(r.id, 9);
+    expect(r.reviewerName, 'F*** D***');
     expect(r.starRating, 4);
     expect(r.commentText, 'Great');
     expect(r.createdAt, DateTime(2026, 12, 1, 10, 30));
@@ -59,6 +61,7 @@ void main() {
     final r = Review.fromJson({'id': 1, 'productId': 2, 'starRating': 5});
     expect(r.commentText, isNull);
     expect(r.createdAt, isNull);
+    expect(r.reviewerName, '***');
   });
 
   test('ProductQuestion.fromJson maps DtoProductQuestion', () {

@@ -82,6 +82,9 @@ void main() {
       ]),
     );
     when(() => wishlist.getMyProductIds()).thenAnswer((_) async => <int>{});
+    when(
+      () => reviews.getMyReviewedProductIds(),
+    ).thenAnswer((_) async => <int>{});
   });
 
   Future<void> pump(WidgetTester t, {bool signedIn = true}) async {
@@ -178,6 +181,15 @@ void main() {
     await t.tap(find.byKey(const Key('detail.writeReview')));
     await t.pumpAndSettle();
     expect(find.text('auth.loginRequired'), findsOneWidget);
+  });
+
+  testWidgets('already reviewed: a done label instead of "write a review"', (
+    t,
+  ) async {
+    when(() => reviews.getMyReviewedProductIds()).thenAnswer((_) async => {7});
+    await pump(t);
+    expect(find.byKey(const Key('detail.writeReview')), findsNothing);
+    expect(find.byKey(const Key('detail.reviewed')), findsOneWidget);
   });
 
   testWidgets('write a review opens the sheet for a signed-in user', (t) async {

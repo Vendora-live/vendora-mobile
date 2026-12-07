@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/vendora_tokens.dart';
 import '../../shared/providers/auth_provider.dart';
+import '../../shared/providers/my_reviews_provider.dart';
 import '../../shared/providers/product_reviews_provider.dart';
 import '../../shared/sheets/product_review_sheet.dart';
 import '../../shared/widgets/app_button.dart';
@@ -10,6 +11,7 @@ import '../../shared/widgets/empty_state.dart';
 import '../../shared/widgets/error_retry_view.dart';
 import '../../shared/widgets/login_prompt.dart';
 import '../../shared/widgets/paged_footer.dart';
+import '../../shared/widgets/reviewed_label.dart';
 import '../../shared/widgets/skeleton.dart';
 import 'products_controller.dart';
 import 'review_tile.dart';
@@ -34,10 +36,11 @@ class ProductReviewsScreen extends ConsumerWidget {
     );
     if (done == true) {
       ref.invalidate(productDetailProvider(productId));
+      ref.invalidate(reviewedProductIdsProvider);
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('reviews.submitted'.tr())),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('reviews.submitted'.tr())));
       }
     }
   }
@@ -63,7 +66,8 @@ class ProductReviewsScreen extends ConsumerWidget {
               ),
               error: (e, _) => ErrorRetryView(
                 error: e,
-                onRetry: () => ref.invalidate(productReviewsProvider(productId)),
+                onRetry: () =>
+                    ref.invalidate(productReviewsProvider(productId)),
               ),
               data: (s) => s.items.isEmpty
                   ? EmptyState(
@@ -75,7 +79,9 @@ class ProductReviewsScreen extends ConsumerWidget {
                       color: t.primary,
                       onRefresh: () async {
                         ref.invalidate(productReviewsProvider(productId));
-                        await ref.read(productReviewsProvider(productId).future);
+                        await ref.read(
+                          productReviewsProvider(productId).future,
+                        );
                       },
                       child: ListView.separated(
                         padding: const EdgeInsets.all(
@@ -89,7 +95,11 @@ class ProductReviewsScreen extends ConsumerWidget {
                                 key: ValueKey(s.nextPage),
                                 hasError: s.loadMoreError != null,
                                 onLoadMore: () => ref
-                                    .read(productReviewsProvider(productId).notifier)
+                                    .read(
+                                      productReviewsProvider(
+                                        productId,
+                                      ).notifier,
+                                    )
                                     .loadMore(),
                               )
                             : ReviewTile(review: s.items[i]),
@@ -101,13 +111,23 @@ class ProductReviewsScreen extends ConsumerWidget {
             top: false,
             child: Padding(
               padding: const EdgeInsets.all(VendoraTokens.screenPadding),
-              child: AppButton(
-                key: const Key('reviews.write'),
-                label: 'reviews.write'.tr(),
-                icon: Icons.edit_outlined,
-                expanded: true,
-                onPressed: () => _write(context, ref),
-              ),
+              child:
+                  ref
+                          .watch(reviewedProductIdsProvider)
+                          .valueOrNull
+                          ?.contains(productId) ??
+                      false
+                  ? ReviewedLabel(
+                      key: const Key('reviews.reviewed'),
+                      label: 'reviews.alreadyReviewed'.tr(),
+                    )
+                  : AppButton(
+                      key: const Key('reviews.write'),
+                      label: 'reviews.write'.tr(),
+                      icon: Icons.edit_outlined,
+                      expanded: true,
+                      onPressed: () => _write(context, ref),
+                    ),
             ),
           ),
         ],

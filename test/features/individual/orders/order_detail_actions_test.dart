@@ -9,8 +9,11 @@ import 'package:vendora_mobile/core/models/refund.dart';
 import 'package:vendora_mobile/core/models/shipment.dart';
 import 'package:vendora_mobile/core/services/order_service.dart';
 import 'package:vendora_mobile/core/services/refund_service.dart';
+import 'package:vendora_mobile/core/services/review_service.dart';
+import 'package:vendora_mobile/core/services/store_service.dart';
 import 'package:vendora_mobile/core/services/shipment_service.dart';
 import 'package:vendora_mobile/core/theme/app_theme.dart';
+import 'package:vendora_mobile/features/individual/orders/order_detail_controller.dart';
 import 'package:vendora_mobile/features/individual/orders/order_detail_screen.dart';
 import 'package:vendora_mobile/features/individual/refunds/refund_status_badge.dart';
 
@@ -21,6 +24,10 @@ class MockOrderService extends Mock implements OrderService {}
 class MockRefundService extends Mock implements RefundService {}
 
 class MockShipmentService extends Mock implements ShipmentService {}
+
+class MockReviewService extends Mock implements ReviewService {}
+
+class MockStoreService extends Mock implements StoreService {}
 
 String _iso(DateTime d) => d.toIso8601String();
 
@@ -88,11 +95,19 @@ void main() {
   late MockOrderService orders;
   late MockRefundService refunds;
   late MockShipmentService shipments;
+  late MockReviewService reviews;
+  late MockStoreService stores;
 
   setUp(() {
     orders = MockOrderService();
     refunds = MockRefundService();
     shipments = MockShipmentService();
+    reviews = MockReviewService();
+    stores = MockStoreService();
+    when(
+      () => reviews.getMyReviewedProductIds(),
+    ).thenAnswer((_) async => <int>{});
+    when(() => stores.getMyReviewedStoreIds()).thenAnswer((_) async => <int>{});
     when(
       () => refunds.getMyRefunds(
         page: any(named: 'page'),
@@ -115,6 +130,10 @@ void main() {
           path: '/individual/track/:n',
           builder: (_, s) => Text('TRACK ${s.pathParameters['n']}'),
         ),
+        GoRoute(
+          path: '/individual/products/:id',
+          builder: (_, s) => Text('PRODUCT ${s.pathParameters['id']}'),
+        ),
       ],
     );
     await t.pumpWidget(
@@ -124,6 +143,8 @@ void main() {
           orderServiceProvider.overrideWithValue(orders),
           refundServiceProvider.overrideWithValue(refunds),
           shipmentServiceProvider.overrideWithValue(shipments),
+          reviewServiceProvider.overrideWithValue(reviews),
+          storeServiceProvider.overrideWithValue(stores),
         ],
         child: MaterialApp.router(theme: AppTheme.light, routerConfig: router),
       ),
@@ -133,6 +154,72 @@ void main() {
 
   final threeDaysAgo = DateTime.now().subtract(const Duration(days: 3));
   final tenDaysAgo = DateTime.now().subtract(const Duration(days: 10));
+
+  testWidgets('already reviewed product and store: done labels, no buttons', (
+    t,
+  ) async {
+    when(
+      () => reviews.getMyReviewedProductIds(),
+    ).thenAnswer((_) async => {111}); // item 11 -> product 111
+    when(() => stores.getMyReviewedStoreIds()).thenAnswer((_) async => {4});
+    final threeDaysAgo = DateTime.now().subtract(const Duration(days: 3));
+    await pump(
+      t,
+      _master([
+        _sub(10, OrderStatus.DELIVERED, [11, 12], deliveredAt: threeDaysAgo),
+      ]),
+    );
+
+    expect(find.byKey(const Key('review-button-11')), findsNothing);
+    expect(find.byKey(const Key('reviewed-11')), findsOneWidget);
+    expect(find.byKey(const Key('review-button-12')), findsOneWidget);
+    expect(find.byKey(const Key('rate-store-10')), findsNothing);
+    expect(find.byKey(const Key('store-rated-10')), findsOneWidget);
+    // Refunds are separate from reviews.
+    expect(find.byKey(const Key('refund-button-11')), findsOneWidget);
+  });
+
+  testWidgets('tapping an item opens its product', (t) async {
+    await pump(
+      t,
+      _master([
+        _sub(10, OrderStatus.SHIPPED, [11]),
+      ]),
+    );
+
+    await t.tap(find.text('Item 11'));
+    await t.pumpAndSettle();
+
+    expect(find.text('PRODUCT 111'), findsOneWidget);
+  });
+
+  // The seller moves the order on (PAID -> SHIPPED -> DELIVERED) while the
+  // buyer is elsewhere: opening the detail again must show the new status,
+  // otherwise review / refund never appear.
+  test('the detail is fetched again each time it is opened', () async {
+    final container = ProviderContainer(
+      overrides: [
+        ...signedInOverrides(),
+        orderServiceProvider.overrideWithValue(orders),
+      ],
+    );
+    addTearDown(container.dispose);
+    when(() => orders.getOrder(1)).thenAnswer((_) async => _master([]));
+
+    final first = container.listen(orderDetailProvider(1), (_, _) {});
+    await container.read(orderDetailProvider(1).future);
+    // Let the session settle (it may refetch once on its own).
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    clearInteractions(orders);
+    first.close();
+    await Future<void>.delayed(Duration.zero);
+
+    final second = container.listen(orderDetailProvider(1), (_, _) {});
+    await container.read(orderDetailProvider(1).future);
+    second.close();
+
+    verify(() => orders.getOrder(1)).called(1);
+  });
 
   testWidgets('delivered item inside the window: review + refund + store', (
     t,

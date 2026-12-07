@@ -21,6 +21,58 @@ ProductCard _card(
 );
 
 void main() {
+  testWidgets('a reviewed product shows its average and count', (t) async {
+    for (final v in ProductCardVariant.values) {
+      await t.pumpWidget(
+        wrapApp(
+          SizedBox(
+            width: v == ProductCardVariant.featured ? 340 : 160,
+            child: ProductCard(
+              variant: v,
+              name: 'Kettle',
+              price: 10,
+              image: const AssetImageSource(_asset),
+              rating: 4.46,
+              reviewCount: 6,
+            ),
+          ),
+        ),
+      );
+      expect(find.byKey(const Key('productCard.rating')), findsOneWidget);
+      expect(find.text('4.5 (6)'), findsOneWidget, reason: '$v');
+    }
+  });
+
+  testWidgets('rating fits a narrow grid cell without overflow', (t) async {
+    // Smallest phone: ~150 dp column at the grid's 0.51 aspect ratio.
+    await t.pumpWidget(
+      wrapApp(
+        SizedBox(
+          width: 150,
+          height: 150 / 0.51,
+          child: ProductCard(
+            name: 'A very long product name that needs two full lines here',
+            storeName: 'A store with a long name',
+            price: 123456.78,
+            image: const AssetImageSource(_asset),
+            rating: 3.84,
+            reviewCount: 128,
+            onAdd: () {},
+          ),
+        ),
+      ),
+    );
+    expect(t.takeException(), isNull);
+    expect(find.text('3.8 (128)'), findsOneWidget);
+  });
+
+  testWidgets('no reviews: no rating row', (t) async {
+    await t.pumpWidget(
+      wrapApp(SizedBox(width: 160, child: _card(ProductCardVariant.grid))),
+    );
+    expect(find.byKey(const Key('productCard.rating')), findsNothing);
+  });
+
   testWidgets('grid shows store, name and price; tap fires', (t) async {
     var taps = 0;
     await t.pumpWidget(

@@ -34,8 +34,9 @@ class ProductService {
     );
     final body = response.data as Map<String, dynamic>;
     final payload = body['payload'] as Map<String, dynamic>?;
-    if (payload == null)
+    if (payload == null) {
       throw body['errorMessage'] ?? 'Failed to load products';
+    }
     return PageableResponse.fromJson(payload, Product.fromJson);
   }
 

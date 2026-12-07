@@ -371,7 +371,8 @@ class _Rail extends StatelessWidget {
     final t = context.tokens;
     final list = products?.take(_railCount).toList();
     return SizedBox(
-      height: t.railCardImage + 80,
+      // Image + 2-line name + "★ 4.5 (6)" row + price.
+      height: t.railCardImage + 100,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(

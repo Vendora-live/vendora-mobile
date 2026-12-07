@@ -58,6 +58,10 @@ class VendoraTokens extends ThemeExtension<VendoraTokens> {
   /// Active favourite heart.
   final Color favorite;
 
+  /// "Verified buyer" badge: white check on a gold box, same in both modes.
+  static const Color verifiedBadge = Color(0xFFD4A017);
+  static const Color onVerifiedBadge = Color(0xFFFFFFFF);
+
   /// Six category-tile pairs.
   final List<TilePair> tiles;
 

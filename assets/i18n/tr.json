@@ -123,6 +123,8 @@
     "rateProduct": "Değerlendir",
     "requestRefund": "İade et",
     "rateStore": "Mağazayı değerlendir",
+    "storeRated": "Mağaza değerlendirildi",
+    "reviewed": "Değerlendirildi",
     "refundDaysLeft": "İade için {} günün kaldı",
     "shipment": {
       "notShipped": "Henüz kargoya verilmedi",
@@ -160,6 +162,7 @@
     "server": "Sunucu hatası. Lütfen daha sonra tekrar deneyin.",
     "unknown": "Bir şeyler ters gitti. Lütfen tekrar deneyin.",
     "backend": {
+      "PAYMENT_ALREADY_COMPLETED": "Bu siparişin ödemesi zaten alınmış.",
       "COUPON_NOT_FOUND": "Bu kupon bulunamadı. Kodu kontrol edip tekrar dene.",
       "COUPON_EXPIRED": "Bu kuponun süresi dolmuş.",
       "COUPON_USAGE_LIMIT_REACHED": "Bu kuponun kullanım limiti dolmuş.",
@@ -249,6 +252,7 @@
     "empty": "Henüz yorum yok",
     "emptyHint": "Ürünü teslim alanların yorumları burada görünür.",
     "write": "Yorum yaz",
+    "alreadyReviewed": "Bu ürünü değerlendirdin",
     "verifiedBuyer": "Doğrulanmış alıcı",
     "submitted": "Teşekkürler, yorumun yayında.",
     "tapToRate": "Puanlamak için bir yıldıza dokun",

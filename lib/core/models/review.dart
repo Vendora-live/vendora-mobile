@@ -1,9 +1,9 @@
-/// `DtoReview`. The backend sends no reviewer name, so screens show a
-/// "verified buyer" label.
+/// `DtoReview`. [reviewerName] is masked by the backend (`F*** D***`).
 class Review {
   final int id;
   final int productId;
   final int? userId;
+  final String reviewerName;
   final int starRating;
   final String? commentText;
   final DateTime? createdAt;
@@ -12,6 +12,7 @@ class Review {
     required this.id,
     required this.productId,
     this.userId,
+    this.reviewerName = '***',
     required this.starRating,
     this.commentText,
     this.createdAt,
@@ -21,6 +22,7 @@ class Review {
     id: (json['id'] as num?)?.toInt() ?? 0,
     productId: (json['productId'] as num).toInt(),
     userId: (json['userId'] as num?)?.toInt(),
+    reviewerName: json['reviewerName'] as String? ?? '***',
     starRating: (json['starRating'] as num?)?.toInt() ?? 0,
     commentText: json['commentText'],
     createdAt: DateTime.tryParse('${json['createdAt'] ?? ''}'),
