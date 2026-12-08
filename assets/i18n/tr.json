@@ -519,7 +519,8 @@
       "approved": "Onaylandı",
       "rejected": "Reddedildi",
       "toastApproved": "İade onaylandı",
-      "toastRejected": "İade reddedildi"
+      "toastRejected": "İade reddedildi",
+      "failed": "Başarısız"
     },
     "questions": {
       "title": "Sorular",
@@ -541,7 +542,9 @@
       "avgProduct": "Ürün puanı ortalaması",
       "avgStore": "Mağaza puanı",
       "count": "{} yorum",
-      "readOnly": "Yorumlar sadece okunur."
+      "readOnly": "Yorumlar sadece okunur.",
+      "empty": "Henüz yorum yok",
+      "emptySub": "Müşteri yorumları burada görünecek."
     },
     "products": {
       "title": "Ürünler",

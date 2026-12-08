@@ -5,7 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/theme/vendora_tokens.dart';
 import '../../shared/providers/auth_provider.dart';
 import '../../shared/widgets/floating_nav_bar.dart';
-import 'seller_theme.dart';
+import '../../../core/theme/seller_theme.dart';
 
 /// Hosts the 4 seller tabs behind the shared [FloatingNavBar], re-themed
 /// orange. Pushed screens (order detail, refunds, questions, reviews) get no

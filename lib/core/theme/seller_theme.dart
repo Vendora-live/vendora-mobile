@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/vendora_tokens.dart';
+import 'app_colors.dart';
+import 'vendora_tokens.dart';
 
 /// Re-themes [base] with the orange seller accent. Fonts, page transitions and
 /// every non-accent token stay as in [base]. The accent is applied to the

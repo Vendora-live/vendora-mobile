@@ -519,7 +519,8 @@
       "approved": "Approved",
       "rejected": "Rejected",
       "toastApproved": "Refund approved",
-      "toastRejected": "Refund rejected"
+      "toastRejected": "Refund rejected",
+      "failed": "Failed"
     },
     "questions": {
       "title": "Questions",
@@ -541,7 +542,9 @@
       "avgProduct": "Average product rating",
       "avgStore": "Store rating",
       "count": "{} reviews",
-      "readOnly": "Reviews are read-only."
+      "readOnly": "Reviews are read-only.",
+      "empty": "No reviews yet",
+      "emptySub": "Customer reviews will show up here."
     },
     "products": {
       "title": "Products",

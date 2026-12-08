@@ -72,6 +72,12 @@ void main() {
       ]);
     });
 
+    test('parses fullAddress, null when absent', () {
+      expect(Order.fromJson(_backendOrder()).fullAddress, 'Main St 1, Istanbul');
+      final json = _backendOrder()..remove('fullAddress');
+      expect(Order.fromJson(json).fullAddress, isNull);
+    });
+
     test('uses backend orderDate for the order date', () {
       final json = _backendOrder()..['createdAt'] = '1999-01-01T00:00:00';
       expect(Order.fromJson(json).createdAt, '2026-01-02T09:59:30.123456');

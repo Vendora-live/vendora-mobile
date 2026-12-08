@@ -25,11 +25,16 @@ import '../../features/individual/tracking/tracking_screen.dart';
 import '../../features/individual/wishlist/wishlist_screen.dart';
 import '../../features/individual/shell/individual_shell.dart';
 import '../../features/seller/account/seller_account_screen.dart';
+import '../../features/seller/orders/seller_order_detail_screen.dart';
 import '../../features/seller/orders/seller_orders_screen.dart';
 import '../../features/seller/products/seller_products_screen.dart';
+import '../../features/seller/questions/seller_questions_screen.dart';
+import '../../features/seller/refunds/seller_refunds_screen.dart';
+import '../../features/seller/reviews/seller_reviews_screen.dart';
 import '../../features/seller/shell/seller_shell.dart';
 import '../../features/seller/today/today_screen.dart';
 import '../../features/shared/providers/auth_provider.dart';
+import '../models/order.dart';
 import 'fade_through_page.dart';
 
 /// Auth redirect rule (pure, unit-tested in test/core/router).
@@ -73,6 +78,10 @@ String? authRedirect({
   if (loggedIn && isAuthRoute) return '/individual/home';
   return null;
 }
+
+/// `?tab=<n>` on seller list routes (Today cards deep-link into a tab).
+int _tab(GoRouterState state) =>
+    int.tryParse(state.uri.queryParameters['tab'] ?? '') ?? 0;
 
 final routerProvider = Provider<GoRouter>((ref) {
   final router = GoRouter(
@@ -238,13 +247,15 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: '/seller/orders',
             pageBuilder: (context, state) => fadeThroughPage(
               key: state.pageKey,
-              child: const SellerOrdersScreen(),
+              child: SellerOrdersScreen(initialTab: _tab(state)),
             ),
             routes: [
-              // Placeholder until Wave 1 adds the seller order detail screen.
               GoRoute(
                 path: ':id',
-                builder: (context, state) => const SellerOrdersScreen(),
+                builder: (context, state) => SellerOrderDetailScreen(
+                  subOrderId: int.parse(state.pathParameters['id']!),
+                  initial: state.extra as Order?,
+                ),
               ),
             ],
           ),
@@ -252,7 +263,9 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: '/seller/products',
             pageBuilder: (context, state) => fadeThroughPage(
               key: state.pageKey,
-              child: const SellerProductsScreen(),
+              child: SellerProductsScreen(
+                lowStockOnly: state.uri.queryParameters['filter'] == 'low',
+              ),
             ),
           ),
           GoRoute(
@@ -262,18 +275,19 @@ final routerProvider = Provider<GoRouter>((ref) {
               child: const SellerAccountScreen(),
             ),
           ),
-          // Placeholders until Wave 1 replaces them with the real screens.
           GoRoute(
             path: '/seller/refunds',
-            builder: (context, state) => const TodayScreen(),
+            builder: (context, state) => const SellerRefundsScreen(),
           ),
           GoRoute(
             path: '/seller/questions',
-            builder: (context, state) => const TodayScreen(),
+            builder: (context, state) =>
+                SellerQuestionsScreen(initialTab: _tab(state)),
           ),
           GoRoute(
             path: '/seller/reviews',
-            builder: (context, state) => const TodayScreen(),
+            builder: (context, state) =>
+                SellerReviewsScreen(initialTab: _tab(state)),
           ),
         ],
       ),
