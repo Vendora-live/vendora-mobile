@@ -7,11 +7,18 @@ import 'fake_token_storage.dart';
 
 class MockAuthService extends Mock implements AuthService {}
 
-/// Overrides that make `authProvider` resolve to a signed-in individual user.
-List<Override> signedInOverrides() => [
-  authServiceProvider.overrideWithValue(MockAuthService()),
-  tokenStorageProvider.overrideWithValue(
-    FakeTokenStorage()
-      ..meta = {'userId': 1, 'email': 'a@b.c', 'role': 'INDIVIDUAL'},
-  ),
-];
+/// Overrides that make `authProvider` resolve to a signed-in user
+/// (an individual by default; pass [role] / [storeId] for a seller).
+List<Override> signedInOverrides({String role = 'INDIVIDUAL', int? storeId}) =>
+    [
+      authServiceProvider.overrideWithValue(MockAuthService()),
+      tokenStorageProvider.overrideWithValue(
+        FakeTokenStorage()
+          ..meta = {
+            'userId': 1,
+            'email': 'a@b.c',
+            'role': role,
+            'storeId': ?storeId,
+          },
+      ),
+    ];

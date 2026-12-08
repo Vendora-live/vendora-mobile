@@ -89,4 +89,18 @@ class Endpoints {
   // Refunds (RestRefundControllerImpl)
   static const String refunds = '/api/refunds';
   static const String myRefunds = '/api/refunds/my-requests';
+
+  // Seller (Phase 4)
+  static String storeSummary(int storeId) => '/api/stores/$storeId/summary';
+  static String storeOrders(int storeId) => '/api/orders/store/$storeId';
+  static const String shipmentInitialize = '/api/shipments/initialize';
+  static String storeRefunds(int storeId) => '/api/refunds/store/$storeId';
+  static String refundApprove(int id) => '/api/refunds/$id/approve';
+  static String refundReject(int id) => '/api/refunds/$id/reject';
+  static String storeQuestions(int storeId) => '/api/questions/store/$storeId';
+  static String storePendingQuestions(int storeId) =>
+      '/api/questions/store/$storeId/pending';
+  static String questionAnswer(int id) => '/api/questions/$id/answer';
+  static String storeProductReviews(int storeId) =>
+      '/api/reviews/corporate/$storeId/my-reviews';
 }

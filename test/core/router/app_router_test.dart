@@ -87,4 +87,78 @@ void main() {
       );
     }
   });
+
+  group('seller routing', () {
+    String? corp(String loc) => authRedirect(
+      initDone: true,
+      loggedIn: true,
+      location: loc,
+      role: 'CORPORATE',
+    );
+    String? asRole(String? role, String loc) =>
+        authRedirect(initDone: true, loggedIn: true, location: loc, role: role);
+
+    test('corporate login lands on the seller panel', () {
+      expect(corp('/login'), '/seller/today');
+    });
+
+    test('corporate never sees customer screens', () {
+      for (final loc in [
+        '/individual/home',
+        '/individual/products/7',
+        '/individual/cart',
+      ]) {
+        expect(corp(loc), '/seller/today', reason: loc);
+      }
+    });
+
+    test('corporate can open seller routes', () {
+      for (final loc in [
+        '/seller/today',
+        '/seller/orders/5',
+        '/seller/refunds',
+      ]) {
+        expect(corp(loc), isNull, reason: loc);
+      }
+    });
+
+    test('guests and customers are kept out of the seller panel', () {
+      expect(
+        authRedirect(
+          initDone: true,
+          loggedIn: false,
+          location: '/seller/today',
+        ),
+        '/login',
+      );
+      expect(asRole('INDIVIDUAL', '/seller/today'), '/individual/home');
+    });
+
+    test('admin keeps the customer routes', () {
+      expect(asRole('ADMIN', '/individual/home'), isNull);
+      expect(asRole('ADMIN', '/seller/today'), '/individual/home');
+    });
+
+    test('every seller path has a route', () {
+      final container = ProviderContainer(overrides: signedInOverrides());
+      addTearDown(container.dispose);
+      final config = container.read(routerProvider).configuration;
+      for (final path in [
+        '/seller/today',
+        '/seller/orders',
+        '/seller/orders/5',
+        '/seller/products',
+        '/seller/account',
+        '/seller/refunds',
+        '/seller/questions',
+        '/seller/reviews',
+      ]) {
+        expect(
+          config.findMatch(Uri.parse(path)).isNotEmpty,
+          isTrue,
+          reason: path,
+        );
+      }
+    });
+  });
 }

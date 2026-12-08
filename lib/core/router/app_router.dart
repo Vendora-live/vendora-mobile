@@ -24,6 +24,11 @@ import '../../features/individual/tracking/track_package_screen.dart';
 import '../../features/individual/tracking/tracking_screen.dart';
 import '../../features/individual/wishlist/wishlist_screen.dart';
 import '../../features/individual/shell/individual_shell.dart';
+import '../../features/seller/account/seller_account_screen.dart';
+import '../../features/seller/orders/seller_orders_screen.dart';
+import '../../features/seller/products/seller_products_screen.dart';
+import '../../features/seller/shell/seller_shell.dart';
+import '../../features/seller/today/today_screen.dart';
 import '../../features/shared/providers/auth_provider.dart';
 import 'fade_through_page.dart';
 
@@ -33,6 +38,7 @@ String? authRedirect({
   required bool initDone,
   required bool loggedIn,
   required String location,
+  String? role,
 }) {
   // Init tamamlanmadan yönlendirme yapma — mevcut sayfada kal.
   if (!initDone) return null;
@@ -54,6 +60,15 @@ String? authRedirect({
       loc.startsWith('/individual/track/');
 
   if (isLinkRoute) return null;
+  final isSellerRoute = loc == '/seller' || loc.startsWith('/seller/');
+  if (!loggedIn && isSellerRoute) return '/login';
+  if (loggedIn && role == 'CORPORATE') {
+    if (isAuthRoute || loc == '/individual' || loc.startsWith('/individual/')) {
+      return '/seller/today';
+    }
+    if (isSellerRoute) return null;
+  }
+  if (loggedIn && isSellerRoute) return '/individual/home';
   if (!loggedIn && !isAuthRoute && !isPublicRoute) return '/login';
   if (loggedIn && isAuthRoute) return '/individual/home';
   return null;
@@ -66,6 +81,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       initDone: ref.read(authInitProvider).hasValue,
       loggedIn: ref.read(authProvider) != null,
       location: state.matchedLocation,
+      role: ref.read(authProvider)?.role,
     ),
     routes: [
       GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
@@ -207,6 +223,57 @@ final routerProvider = Provider<GoRouter>((ref) {
               key: state.pageKey,
               child: const ProfileScreen(),
             ),
+          ),
+        ],
+      ),
+      ShellRoute(
+        builder: (context, state, child) => SellerShell(child: child),
+        routes: [
+          GoRoute(
+            path: '/seller/today',
+            pageBuilder: (context, state) =>
+                fadeThroughPage(key: state.pageKey, child: const TodayScreen()),
+          ),
+          GoRoute(
+            path: '/seller/orders',
+            pageBuilder: (context, state) => fadeThroughPage(
+              key: state.pageKey,
+              child: const SellerOrdersScreen(),
+            ),
+            routes: [
+              // Placeholder until Wave 1 adds the seller order detail screen.
+              GoRoute(
+                path: ':id',
+                builder: (context, state) => const SellerOrdersScreen(),
+              ),
+            ],
+          ),
+          GoRoute(
+            path: '/seller/products',
+            pageBuilder: (context, state) => fadeThroughPage(
+              key: state.pageKey,
+              child: const SellerProductsScreen(),
+            ),
+          ),
+          GoRoute(
+            path: '/seller/account',
+            pageBuilder: (context, state) => fadeThroughPage(
+              key: state.pageKey,
+              child: const SellerAccountScreen(),
+            ),
+          ),
+          // Placeholders until Wave 1 replaces them with the real screens.
+          GoRoute(
+            path: '/seller/refunds',
+            builder: (context, state) => const TodayScreen(),
+          ),
+          GoRoute(
+            path: '/seller/questions',
+            builder: (context, state) => const TodayScreen(),
+          ),
+          GoRoute(
+            path: '/seller/reviews',
+            builder: (context, state) => const TodayScreen(),
           ),
         ],
       ),
