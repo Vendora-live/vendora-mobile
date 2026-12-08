@@ -2,6 +2,13 @@
   "version": "0.2.0",
   "configurations": [
     {
+      "name": "Android (dev)",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main.dart",
+      "args": ["--dart-define-from-file=.env.development.json"]
+    },
+    {
       "name": "Dev – Chrome (localhost:8080)",
       "request": "launch",
       "type": "dart",

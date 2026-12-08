@@ -6,7 +6,7 @@ plugins {
 }
 
 android {
-    namespace = "com.vendora_mobile.vendora_mobile"
+    namespace = "com.vendora.mobile"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -21,7 +21,7 @@ android {
 
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.vendora_mobile.vendora_mobile"
+        applicationId = "com.vendora.mobile"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion

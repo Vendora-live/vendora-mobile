@@ -1,205 +1,288 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/api/app_exception.dart';
 import '../../../core/models/cart.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/vendora_tokens.dart';
 import '../../shared/providers/cart_provider.dart';
+import '../../shared/widgets/app_image.dart';
+import '../../shared/widgets/empty_state.dart';
+import '../../shared/widgets/error_retry_view.dart';
+import '../../shared/widgets/price_text.dart';
+import '../../shared/widgets/quantity_stepper.dart';
+import '../../shared/widgets/skeleton.dart';
+import '../../shared/widgets/staggered_entrance.dart';
+import 'coupon_section.dart';
+import 'discounted_action_bar.dart';
 
-class CartScreen extends ConsumerStatefulWidget {
+class CartScreen extends ConsumerWidget {
   const CartScreen({super.key});
 
   @override
-  ConsumerState<CartScreen> createState() => _CartScreenState();
+  Widget build(BuildContext context, WidgetRef ref) {
+    final async = ref.watch(cartProvider);
+    final cart = async.valueOrNull;
+    final hasItems = cart != null && cart.items.isNotEmpty;
+
+    return Scaffold(
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _Header(
+              count: hasItems ? cart.itemCount : null,
+              onClear: hasItems ? () => _confirmClear(context, ref) : null,
+            ),
+            Expanded(
+              child: async.when(
+                skipLoadingOnReload: true,
+                loading: () => const _CartSkeleton(),
+                error: (e, _) => ErrorRetryView(
+                  error: e,
+                  onRetry: () => ref.read(cartProvider.notifier).load(),
+                ),
+                data: (cart) => cart == null || cart.items.isEmpty
+                    ? EmptyState(
+                        icon: Icons.shopping_bag_outlined,
+                        title: 'cart.emptyTitle'.tr(),
+                        message: 'cart.empty'.tr(),
+                        actionLabel: 'cart.shopNow'.tr(),
+                        onAction: () => context.go('/individual/home'),
+                      )
+                    : _CartList(cart: cart, reloading: async.isLoading),
+              ),
+            ),
+          ],
+        ),
+      ),
+      bottomNavigationBar: hasItems
+          ? CartActionBar(
+              key: const Key('cart.checkout'),
+              label: 'cart.total'.tr(),
+              price: cart.effectiveTotal,
+              oldPrice: cart.discountedTotal == null ? null : cart.total,
+              ctaLabel: 'cart.pay'.tr(),
+              onCta: () => context.push('/individual/checkout'),
+            )
+          : null,
+    );
+  }
+
+  Future<void> _confirmClear(BuildContext context, WidgetRef ref) async {
+    final t = context.tokens;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('cart.clearTitle'.tr()),
+        content: Text('cart.clearConfirm'.tr()),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text('common.cancel'.tr()),
+          ),
+          TextButton(
+            key: const Key('cart.clear.confirm'),
+            onPressed: () => Navigator.pop(ctx, true),
+            style: TextButton.styleFrom(foregroundColor: t.error),
+            child: Text('cart.clear'.tr()),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await ref.read(cartProvider.notifier).clear();
+      if (context.mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('cart.cleared'.tr())));
+      }
+    } catch (e) {
+      if (context.mounted) showCartError(context, e);
+    }
+  }
 }
 
-class _CartScreenState extends ConsumerState<CartScreen> {
-  @override
-  void initState() {
-    super.initState();
-    ref.read(cartProvider.notifier).load();
-  }
+class _Header extends StatelessWidget {
+  const _Header({required this.count, required this.onClear});
+
+  final int? count;
+  final VoidCallback? onClear;
 
   @override
   Widget build(BuildContext context) {
-    final cart = ref.watch(cartProvider);
-
-    return Scaffold(
-      appBar: AppBar(
-        title: Text('cart.title'.tr()),
-        actions: [
-          if (cart != null && cart.items.isNotEmpty)
-            TextButton(
-              onPressed: () async {
-                final ok = await showDialog<bool>(
-                  context: context,
-                  builder: (ctx) => AlertDialog(
-                    title: const Text('Sepeti Temizle'),
-                    content: const Text('Sepetteki tüm ürünler kaldırılsın mı?'),
-                    actions: [
-                      TextButton(
-                        onPressed: () => Navigator.pop(ctx, false),
-                        child: Text('common.cancel'.tr()),
-                      ),
-                      TextButton(
-                        onPressed: () => Navigator.pop(ctx, true),
-                        child: const Text('Temizle',
-                            style: TextStyle(color: AppColors.error)),
-                      ),
-                    ],
-                  ),
-                );
-                if (ok == true) {
-                  await ref.read(cartProvider.notifier).clear();
-                }
-              },
-              child: const Text('Temizle',
-                  style: TextStyle(color: AppColors.error, fontSize: 13)),
-            ),
-        ],
+    final t = context.tokens;
+    final tt = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        VendoraTokens.screenPadding,
+        VendoraTokens.s8,
+        VendoraTokens.s8,
+        VendoraTokens.s4,
       ),
-      body: cart == null || cart.items.isEmpty
-          ? _buildEmptyCart(context)
-          : Column(
+      child: Row(
+        children: [
+          Expanded(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
               children: [
-                Expanded(
-                  child: ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-                    itemCount: cart.items.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 10),
-                    itemBuilder: (_, i) =>
-                        _CartItemCard(item: cart.items[i]),
+                Flexible(
+                  child: Text(
+                    'cart.title'.tr(),
+                    overflow: TextOverflow.ellipsis,
+                    style: tt.headlineSmall,
                   ),
                 ),
-                _CartSummary(cart: cart),
+                if (count != null) ...[
+                  const SizedBox(width: VendoraTokens.s8),
+                  Text(
+                    'cart.itemCount'.tr(args: ['$count']),
+                    key: const Key('cart.count'),
+                    style: tt.bodySmall!.copyWith(color: t.muted),
+                  ),
+                ],
               ],
             ),
-    );
-  }
-
-  Widget _buildEmptyCart(BuildContext context) {
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 96,
-            height: 96,
-            decoration: BoxDecoration(
-              color: AppColors.primaryLight,
-              shape: BoxShape.circle,
+          ),
+          if (onClear != null)
+            TextButton(
+              key: const Key('cart.clear'),
+              onPressed: onClear,
+              style: TextButton.styleFrom(
+                foregroundColor: t.error,
+                minimumSize: Size(t.minTouch, t.minTouch),
+              ),
+              child: Text('cart.clear'.tr()),
             ),
-            child: const Icon(Icons.shopping_bag_outlined,
-                size: 44, color: AppColors.primary),
-          ),
-          const SizedBox(height: 20),
-          const Text(
-            'Sepetiniz Boş',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'cart.empty'.tr(),
-            style: const TextStyle(color: AppColors.textSecondary, fontSize: 14),
-          ),
-          const SizedBox(height: 28),
-          SizedBox(
-            width: 180,
-            child: ElevatedButton(
-              onPressed: () => context.go('/individual/products'),
-              child: Text('cart.shopNow'.tr()),
-            ),
-          ),
         ],
       ),
     );
   }
 }
 
-class _CartItemCard extends ConsumerWidget {
+class _CartSkeleton extends StatelessWidget {
+  const _CartSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView.separated(
+      physics: const NeverScrollableScrollPhysics(),
+      padding: const EdgeInsets.all(VendoraTokens.screenPadding),
+      itemCount: 4,
+      separatorBuilder: (_, _) => const SizedBox(height: VendoraTokens.s10),
+      itemBuilder: (_, _) => const Skeleton(shape: SkeletonShape.listTile),
+    );
+  }
+}
+
+class _CartList extends StatelessWidget {
+  const _CartList({required this.cart, required this.reloading});
+
+  final Cart cart;
+  final bool reloading;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        if (reloading) const LinearProgressIndicator(minHeight: 2),
+        Expanded(
+          child: StaggerScope(
+            child: ListView.separated(
+              padding: const EdgeInsets.fromLTRB(
+                VendoraTokens.screenPadding,
+                VendoraTokens.s8,
+                VendoraTokens.screenPadding,
+                VendoraTokens.s16,
+              ),
+              itemCount: cart.items.length + 2,
+              separatorBuilder: (_, _) =>
+                  const SizedBox(height: VendoraTokens.s10),
+              itemBuilder: (_, i) => i < cart.items.length
+                  ? staggerFirst(
+                      index: i,
+                      id: 'row-${cart.items[i].itemId}',
+                      variant: StaggerVariant.list,
+                      child: _CartItemRow(item: cart.items[i]),
+                    )
+                  : i == cart.items.length
+                  ? CouponSection(appliedCode: cart.appliedCouponCode)
+                  : _CartSummary(cart: cart),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Behaviour kept from before: stepper changes the quantity (min 1) and a
+/// swipe removes the item.
+class _CartItemRow extends ConsumerWidget {
+  const _CartItemRow({required this.item});
   final CartItem item;
-  const _CartItemCard({required this.item});
+
+  Future<void> _run(
+    BuildContext context,
+    Future<void> Function() action,
+  ) async {
+    try {
+      await action();
+    } catch (e) {
+      if (context.mounted) showCartError(context, e);
+    }
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final scheme = Theme.of(context).colorScheme;
+    final t = context.tokens;
+    final tt = Theme.of(context).textTheme;
+    final notifier = ref.read(cartProvider.notifier);
 
     return Dismissible(
       key: Key('cart_${item.itemId}'),
       direction: DismissDirection.endToStart,
       background: Container(
         alignment: Alignment.centerRight,
-        padding: const EdgeInsets.only(right: 20),
+        padding: const EdgeInsets.only(right: VendoraTokens.s20),
         decoration: BoxDecoration(
-          color: AppColors.error,
-          borderRadius: BorderRadius.circular(14),
+          color: t.error,
+          borderRadius: BorderRadius.circular(t.radiusCard),
         ),
-        child: const Column(
+        child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.delete_rounded, color: Colors.white, size: 24),
-            SizedBox(height: 4),
-            Text('Sil',
-                style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600)),
+            Icon(Icons.delete_rounded, color: t.card),
+            const SizedBox(height: VendoraTokens.s4),
+            Text(
+              'cart.delete'.tr(),
+              style: tt.labelSmall!.copyWith(color: t.card),
+            ),
           ],
         ),
       ),
-      onDismissed: (_) async {
-        try {
-          await ref.read(cartProvider.notifier).removeItem(item.itemId);
-        } catch (e) {
-          if (context.mounted) {
-            ScaffoldMessenger.of(context)
-                .showSnackBar(SnackBar(content: Text(e.toString())));
-          }
-        }
-      },
+      onDismissed: (_) => _run(context, () => notifier.removeItem(item.itemId)),
       child: Container(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(VendoraTokens.s8),
         decoration: BoxDecoration(
-          color: Theme.of(context).cardColor,
-          borderRadius: BorderRadius.circular(14),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.05),
-              blurRadius: 8,
-              offset: const Offset(0, 2),
-            ),
-          ],
+          color: t.card,
+          borderRadius: BorderRadius.circular(t.radiusCard),
+          boxShadow: t.cardShadow,
         ),
         child: Row(
           children: [
-            // Product image
             ClipRRect(
-              borderRadius: BorderRadius.circular(10),
-              child: item.imageUrl != null
-                  ? CachedNetworkImage(
-                      imageUrl: item.imageUrl!,
-                      width: 72,
-                      height: 72,
-                      fit: BoxFit.cover,
-                      errorWidget: (_, __, ___) => Container(
-                        width: 72,
-                        height: 72,
-                        color: scheme.surfaceContainerHighest,
-                        child: const Icon(Icons.image_not_supported_rounded,
-                            color: AppColors.textMuted, size: 28),
-                      ),
-                    )
-                  : Container(
-                      width: 72,
-                      height: 72,
-                      color: scheme.surfaceContainerHighest,
-                      child: const Icon(Icons.image_not_supported_rounded,
-                          color: AppColors.textMuted, size: 28),
-                    ),
+              borderRadius: BorderRadius.circular(t.radiusImage),
+              child: AppImage(
+                source: item.image,
+                width: t.cartThumb,
+                height: t.cartThumb,
+              ),
             ),
-            const SizedBox(width: 12),
-            // Product info
+            const SizedBox(width: VendoraTokens.s10),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -208,24 +291,21 @@ class _CartItemCard extends ConsumerWidget {
                     item.productName,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                        fontWeight: FontWeight.w500, fontSize: 14, height: 1.3),
+                    style: tt.bodyMedium!.copyWith(color: t.fg),
                   ),
-                  const SizedBox(height: 6),
-                  Text(
-                    '₺${item.unitPrice.toStringAsFixed(2)}',
-                    style: const TextStyle(
-                      color: AppColors.primary,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 15,
-                    ),
-                  ),
+                  const SizedBox(height: VendoraTokens.s4),
+                  PriceText(item.unitPrice),
                 ],
               ),
             ),
-            const SizedBox(width: 8),
-            // Quantity controls
-            _QuantityControl(item: item),
+            const SizedBox(width: VendoraTokens.s4),
+            QuantityStepper(
+              value: item.quantity,
+              incrementTooltip: 'cart.increase'.tr(),
+              decrementTooltip: 'cart.decrease'.tr(),
+              onChanged: (q) =>
+                  _run(context, () => notifier.updateItem(item.itemId, q)),
+            ),
           ],
         ),
       ),
@@ -233,203 +313,74 @@ class _CartItemCard extends ConsumerWidget {
   }
 }
 
-class _QuantityControl extends ConsumerWidget {
-  final CartItem item;
-  const _QuantityControl({required this.item});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: Theme.of(context).dividerColor),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _SmallQtyBtn(
-            icon: Icons.remove_rounded,
-            onTap: item.quantity > 1
-                ? () async {
-                    try {
-                      await ref
-                          .read(cartProvider.notifier)
-                          .updateItem(item.itemId, item.quantity - 1);
-                    } catch (e) {
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text(e.toString())));
-                      }
-                    }
-                  }
-                : null,
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            child: Text('${item.quantity}',
-                style: const TextStyle(
-                    fontWeight: FontWeight.w700, fontSize: 14)),
-          ),
-          _SmallQtyBtn(
-            icon: Icons.add_rounded,
-            onTap: () async {
-              try {
-                await ref
-                    .read(cartProvider.notifier)
-                    .updateItem(item.itemId, item.quantity + 1);
-              } catch (e) {
-                if (context.mounted) {
-                  ScaffoldMessenger.of(context)
-                      .showSnackBar(SnackBar(content: Text(e.toString())));
-                }
-              }
-            },
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _SmallQtyBtn extends StatelessWidget {
-  final IconData icon;
-  final VoidCallback? onTap;
-  const _SmallQtyBtn({required this.icon, this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(6),
-      child: Padding(
-        padding: const EdgeInsets.all(6),
-        child: Icon(icon,
-            size: 16,
-            color:
-                onTap != null ? AppColors.textPrimary : AppColors.textMuted),
-      ),
-    );
-  }
-}
-
-class _CartSummary extends ConsumerWidget {
-  final Cart cart;
+class _CartSummary extends StatelessWidget {
   const _CartSummary({required this.cart});
+  final Cart cart;
 
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return Container(
-      padding: EdgeInsets.fromLTRB(
-          20, 16, 20, MediaQuery.of(context).padding.bottom + 16),
-      decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.07),
-            blurRadius: 12,
-            offset: const Offset(0, -3),
-          ),
-        ],
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // Drag indicator
-          Container(
-            width: 36,
-            height: 4,
-            margin: const EdgeInsets.only(bottom: 16),
-            decoration: BoxDecoration(
-              color: Theme.of(context).dividerColor,
-              borderRadius: BorderRadius.circular(2),
-            ),
-          ),
-          if (cart.discountedTotal != null) ...[
-            _SummaryRow(
-              label: 'cart.subtotal'.tr(),
-              value: '₺${cart.total.toStringAsFixed(2)}',
-              strikethrough: true,
-            ),
-            const SizedBox(height: 6),
-            _SummaryRow(
-              label: 'cart.discount'.tr(),
-              value:
-                  '-₺${(cart.total - cart.discountedTotal!).toStringAsFixed(2)}',
-              valueColor: AppColors.success,
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              child: Divider(
-                  color: Theme.of(context).dividerColor, height: 1),
-            ),
-          ],
-          _SummaryRow(
-            label: 'cart.total'.tr(),
-            value: '₺${cart.effectiveTotal.toStringAsFixed(2)}',
-            isBold: true,
-            valueColor: AppColors.primary,
-            valueFontSize: 20,
-          ),
-          const SizedBox(height: 16),
-          ElevatedButton(
-            onPressed: () => context.push('/individual/checkout'),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(Icons.lock_outline_rounded, size: 16),
-                const SizedBox(width: 8),
-                Text('cart.checkout'.tr()),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _SummaryRow extends StatelessWidget {
-  final String label;
-  final String value;
-  final bool strikethrough;
-  final bool isBold;
-  final Color? valueColor;
-  final double? valueFontSize;
-
-  const _SummaryRow({
-    required this.label,
-    required this.value,
-    this.strikethrough = false,
-    this.isBold = false,
-    this.valueColor,
-    this.valueFontSize,
-  });
-
-  @override
-  Widget build(BuildContext context) {
+  Widget _row(BuildContext context, String label, Widget value, {Key? key}) {
+    final tt = Theme.of(context).textTheme;
     return Row(
+      key: key,
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 14,
-            color: isBold ? AppColors.textPrimary : AppColors.textSecondary,
-            fontWeight: isBold ? FontWeight.w600 : FontWeight.normal,
+        Flexible(
+          child: Text(
+            label,
+            style: tt.bodyMedium!.copyWith(color: context.tokens.muted),
           ),
         ),
-        Text(
-          value,
-          style: TextStyle(
-            fontSize: valueFontSize ?? 14,
-            fontWeight: isBold ? FontWeight.w700 : FontWeight.w500,
-            color: valueColor,
-            decoration: strikethrough ? TextDecoration.lineThrough : null,
-            decorationColor: AppColors.textSecondary,
-          ),
-        ),
+        value,
       ],
     );
   }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final discounted = cart.discountedTotal;
+    final coupon = cart.appliedCouponCode;
+    final discount =
+        cart.discountAmount ??
+        (discounted == null ? 0 : cart.total - discounted);
+    return Container(
+      padding: const EdgeInsets.all(VendoraTokens.s16),
+      decoration: BoxDecoration(
+        color: t.card,
+        borderRadius: BorderRadius.circular(t.radiusCard),
+        boxShadow: t.cardShadow,
+      ),
+      child: Column(
+        children: [
+          _row(
+            context,
+            'cart.subtotal'.tr(),
+            PriceText(cart.total, size: PriceSize.small),
+          ),
+          if (discounted != null) ...[
+            const SizedBox(height: VendoraTokens.s8),
+            _row(
+              context,
+              coupon == null || coupon.isEmpty
+                  ? 'cart.discount'.tr()
+                  : 'coupon.discountLine'.tr(args: [coupon]),
+              PriceText(-discount, size: PriceSize.small, color: t.ok),
+              key: const Key('cart.discount'),
+            ),
+          ],
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: VendoraTokens.s12),
+            child: Divider(),
+          ),
+          _row(context, 'cart.total'.tr(), PriceText(cart.effectiveTotal)),
+        ],
+      ),
+    );
+  }
+}
+
+/// Snackbar with a translated message; never the raw exception.
+void showCartError(BuildContext context, Object error) {
+  ScaffoldMessenger.of(
+    context,
+  ).showSnackBar(SnackBar(content: Text(appExceptionText(error))));
 }

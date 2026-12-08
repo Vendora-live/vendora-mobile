@@ -1,11 +1,13 @@
-import 'package:dio/dio.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../../core/api/endpoints.dart';
-import '../../core/theme/app_colors.dart';
 import '../../core/api/api_client.dart';
+import '../../core/api/endpoints.dart';
+import '../../core/theme/vendora_tokens.dart';
+import '../shared/widgets/app_button.dart';
+import '../shared/widgets/app_text_field.dart';
+import 'auth_widgets.dart';
 
 class ForgotPasswordScreen extends ConsumerStatefulWidget {
   const ForgotPasswordScreen({super.key});
@@ -15,14 +17,13 @@ class ForgotPasswordScreen extends ConsumerStatefulWidget {
       _ForgotPasswordScreenState();
 }
 
-class _ForgotPasswordScreenState
-    extends ConsumerState<ForgotPasswordScreen> {
-  final _formKey   = GlobalKey<FormState>();
+class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
   final _emailCtrl = TextEditingController();
 
-  bool    _isLoading = false;
-  bool    _sent      = false;
+  bool _isLoading = false;
+  bool _sent = false;
   String? _error;
+  String? _emailError;
 
   @override
   void dispose() {
@@ -31,21 +32,21 @@ class _ForgotPasswordScreenState
   }
 
   Future<void> _submit() async {
-    if (!_formKey.currentState!.validate()) return;
-    setState(() { _isLoading = true; _error = null; });
+    final email = _emailCtrl.text.trim();
+    setState(() {
+      _error = null;
+      _emailError = email.isEmpty ? 'auth.emailRequired'.tr() : null;
+    });
+    if (_emailError != null) return;
+
+    setState(() => _isLoading = true);
     try {
-      final dio = ref.read(dioProvider);
-      await dio.post(
-        Endpoints.forgotPassword,
-        data: {'email': _emailCtrl.text.trim()},
-      );
+      await ref
+          .read(dioProvider)
+          .post(Endpoints.forgotPassword, data: {'email': email});
       if (mounted) setState(() => _sent = true);
-    } on DioException catch (e) {
-      final msg = (e.response?.data as Map<String, dynamic>?)?['errorMessage']
-          as String?;
-      setState(() => _error = msg ?? 'auth.forgotPasswordScreen.error'.tr());
-    } catch (_) {
-      setState(() => _error = 'auth.forgotPasswordScreen.error'.tr());
+    } catch (e) {
+      if (mounted) setState(() => _error = authErrorMessage(e));
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -53,185 +54,77 @@ class _ForgotPasswordScreenState
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: context.canPop()
-          ? AppBar(
-              backgroundColor: Colors.transparent,
-              elevation: 0,
-              leading: IconButton(
-                icon: const Icon(Icons.arrow_back_ios_new_rounded,
-                    color: AppColors.textPrimary),
-                onPressed: () => context.pop(),
-              ),
-            )
-          : null,
-      body: SafeArea(
-        child: SingleChildScrollView(
-          child: Column(
-            children: [
-              // Header
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.fromLTRB(32, 56, 32, 40),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(12),
-                          child: Image.asset(
-                            'assets/logo.png',
-                            width: 44,
-                            height: 44,
-                            fit: BoxFit.cover,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        const Text(
-                          'Vendora',
-                          style: TextStyle(
-                            fontSize: 26,
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.primary,
-                            letterSpacing: -0.5,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 32),
-                    Text(
-                      'auth.forgotPasswordScreen.title'.tr(),
-                      style: const TextStyle(
-                        fontSize: 24,
-                        fontWeight: FontWeight.w700,
-                        height: 1.2,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      'auth.forgotPasswordScreen.subtitle'.tr(),
-                      style: const TextStyle(
-                        fontSize: 14,
-                        color: AppColors.textSecondary,
-                        height: 1.4,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+    return AuthScaffold(
+      title: 'auth.forgotPasswordScreen.title'.tr(),
+      subtitle: 'auth.forgotPasswordScreen.subtitle'.tr(),
+      children: _sent ? _success() : _form(),
+    );
+  }
 
-              // Form / Success
-              Padding(
-                padding: const EdgeInsets.fromLTRB(24, 0, 24, 32),
-                child: _sent ? _buildSuccess() : _buildForm(),
+  List<Widget> _form() => [
+    if (_error != null) AuthErrorBanner(_error!),
+    AppTextField(
+      label: 'auth.email'.tr(),
+      controller: _emailCtrl,
+      errorText: _emailError,
+      keyboardType: TextInputType.emailAddress,
+      textInputAction: TextInputAction.done,
+      autofillHints: const [AutofillHints.email],
+      onChanged: (_) {
+        if (_emailError != null) setState(() => _emailError = null);
+      },
+      onSubmitted: (_) => _submit(),
+    ),
+    const SizedBox(height: VendoraTokens.s24),
+    AppButton(
+      label: 'auth.forgotPasswordScreen.send'.tr(),
+      expanded: true,
+      loading: _isLoading,
+      onPressed: _submit,
+    ),
+    const SizedBox(height: VendoraTokens.s12),
+    Center(
+      child: AppButton(
+        label: 'auth.backToLogin'.tr(),
+        variant: AppButtonVariant.text,
+        icon: Icons.arrow_back_rounded,
+        onPressed: () =>
+            context.canPop() ? context.pop() : context.go('/login'),
+      ),
+    ),
+  ];
+
+  List<Widget> _success() {
+    final t = context.tokens;
+    final tt = Theme.of(context).textTheme;
+    return [
+      Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(VendoraTokens.s16),
+        decoration: BoxDecoration(
+          color: t.soft,
+          borderRadius: BorderRadius.circular(t.radiusCard),
+        ),
+        child: Row(
+          children: [
+            Icon(Icons.mark_email_read_outlined, color: t.ok, size: 24),
+            const SizedBox(width: VendoraTokens.s12),
+            Expanded(
+              child: Text(
+                'auth.forgotPasswordScreen.sent'.tr(),
+                style: tt.bodyMedium!.copyWith(color: t.fg),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
-    );
-  }
-
-  Widget _buildForm() {
-    return Column(
-      children: [
-        if (_error != null) ...[
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: AppColors.error.withOpacity(0.08),
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: AppColors.error.withOpacity(0.25)),
-            ),
-            child: Row(
-              children: [
-                const Icon(Icons.error_outline_rounded,
-                    color: AppColors.error, size: 18),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(_error!,
-                      style: const TextStyle(
-                          color: AppColors.error, fontSize: 13)),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-        ],
-        Form(
-          key: _formKey,
-          child: Column(
-            children: [
-              TextFormField(
-                controller: _emailCtrl,
-                keyboardType: TextInputType.emailAddress,
-                textInputAction: TextInputAction.done,
-                onFieldSubmitted: (_) => _submit(),
-                decoration: InputDecoration(
-                  labelText: 'auth.email'.tr(),
-                  prefixIcon:
-                      const Icon(Icons.email_outlined, size: 20),
-                ),
-                validator: (v) =>
-                    v == null || v.isEmpty ? 'auth.emailRequired'.tr() : null,
-              ),
-              const SizedBox(height: 24),
-              ElevatedButton(
-                onPressed: _isLoading ? null : _submit,
-                child: _isLoading
-                    ? const SizedBox(
-                        height: 20,
-                        width: 20,
-                        child: CircularProgressIndicator(
-                            strokeWidth: 2, color: Colors.white))
-                    : Text('auth.forgotPasswordScreen.send'.tr()),
-              ),
-              const SizedBox(height: 16),
-              TextButton.icon(
-                onPressed: () => context.pop(),
-                icon: const Icon(Icons.arrow_back_rounded, size: 16),
-                label: Text('auth.backToLogin'.tr()),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildSuccess() {
-    return Column(
-      children: [
-        Container(
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            color: AppColors.success.withOpacity(0.08),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: AppColors.success.withOpacity(0.25)),
-          ),
-          child: Row(
-            children: [
-              const Icon(Icons.mark_email_read_outlined,
-                  color: AppColors.success, size: 24),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  'auth.forgotPasswordScreen.sent'.tr(),
-                  style: const TextStyle(
-                      color: AppColors.success, fontSize: 14, height: 1.4),
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 24),
-        OutlinedButton(
-          onPressed: () => context.go('/login'),
-          child: Text('auth.backToLogin'.tr()),
-        ),
-      ],
-    );
+      const SizedBox(height: VendoraTokens.s24),
+      AppButton(
+        label: 'auth.backToLogin'.tr(),
+        variant: AppButtonVariant.secondary,
+        expanded: true,
+        onPressed: () => context.go('/login'),
+      ),
+    ];
   }
 }

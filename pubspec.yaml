@@ -32,10 +32,24 @@ dependencies:
   # Image loading
   cached_network_image: ^3.4.1
 
+  # Local settings (theme mode)
+  shared_preferences: ^2.5.5
+
+  # Formatting (prices, dates)
+  intl: ^0.20.2
+
+  # Page transitions (shared axis, fade through)
+  animations: ^2.0.11
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
+  flutter_localizations:
+    sdk: flutter
   flutter_lints: ^6.0.0
+  mocktail: ^1.0.5
+  http_mock_adapter: ^0.6.1
+  alchemist: ^0.13.0
 
 flutter:
   uses-material-design: true
@@ -44,3 +58,11 @@ flutter:
     - assets/i18n/
     - assets/logo.png
     - assets/images/categories/
+
+  fonts:
+    - family: VarelaRound
+      fonts:
+        - asset: assets/fonts/VarelaRound-Regular.ttf
+    - family: Nunito
+      fonts:
+        - asset: assets/fonts/Nunito-Variable.ttf

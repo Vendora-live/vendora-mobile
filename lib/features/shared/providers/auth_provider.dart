@@ -1,5 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../core/api/auth_interceptor.dart';
+import '../../../core/auth/token_storage.dart';
 import '../../../core/models/auth_response.dart';
 import '../../../core/services/auth_service.dart';
 
@@ -11,9 +11,10 @@ int? _parseInt(dynamic v) {
 
 class AuthNotifier extends StateNotifier<UserMeta?> {
   final AuthService _service;
+  final TokenStorage _tokens;
   late final Future<void> _initFuture;
 
-  AuthNotifier(this._service) : super(null) {
+  AuthNotifier(this._service, this._tokens) : super(null) {
     _initFuture = _initialize();
   }
 
@@ -21,7 +22,7 @@ class AuthNotifier extends StateNotifier<UserMeta?> {
   Future<void> get initFuture => _initFuture;
 
   Future<void> _initialize() async {
-    final meta = await getUserMeta();
+    final meta = await _tokens.readUserMeta();
     if (meta == null) return;
     state = UserMeta(
       userId: _parseInt(meta['userId']) ?? 0,
@@ -82,14 +83,20 @@ class AuthNotifier extends StateNotifier<UserMeta?> {
   void clearSession() => state = null;
 }
 
-final authProvider = StateNotifierProvider<AuthNotifier, UserMeta?>((ref) {
-  return AuthNotifier(ref.watch(authServiceProvider));
-});
+final StateNotifierProvider<AuthNotifier, UserMeta?> authProvider =
+    StateNotifierProvider<AuthNotifier, UserMeta?>((ref) {
+      return AuthNotifier(
+        ref.watch(authServiceProvider),
+        ref.watch(tokenStorageProvider),
+      );
+    });
 
-/// Init tamamlanana kadar AsyncLoading, sonra AsyncData<void>.
+/// Init tamamlanana kadar AsyncLoading, sonra AsyncData`<void>`.
 /// Router bunu bekler, init bitince refresh tetikler.
 final authInitProvider = FutureProvider<void>((ref) {
   return ref.read(authProvider.notifier).initFuture;
 });
 
-final isLoggedInProvider = Provider<bool>((ref) => ref.watch(authProvider) != null);
+final isLoggedInProvider = Provider<bool>(
+  (ref) => ref.watch(authProvider) != null,
+);

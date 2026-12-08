@@ -19,8 +19,9 @@ class ApiResponse<T> {
   ) {
     return ApiResponse(
       status: json['status'] ?? 500,
-      payload:
-          json['payload'] != null && fromJsonT != null ? fromJsonT(json['payload']) : null,
+      payload: json['payload'] != null && fromJsonT != null
+          ? fromJsonT(json['payload'])
+          : null,
       errorMessage: json['errorMessage'],
       message: json['message'],
     );
@@ -40,17 +41,22 @@ class PageableResponse<T> {
     required this.pageNumber,
   });
 
+  /// Backend RestPageableEntity: {content, pageNumber, pageSize, totalElement}
+  /// (singular, no totalPages), so totalPages is derived here.
   factory PageableResponse.fromJson(
     Map<String, dynamic> json,
     T Function(Map<String, dynamic>) fromJsonT,
   ) {
+    final content = (json['content'] as List? ?? [])
+        .map((e) => fromJsonT(e as Map<String, dynamic>))
+        .toList();
+    final total = (json['totalElement'] as num?)?.toInt() ?? content.length;
+    final size = (json['pageSize'] as num?)?.toInt() ?? 0;
     return PageableResponse(
-      content: (json['content'] as List? ?? [])
-          .map((e) => fromJsonT(e as Map<String, dynamic>))
-          .toList(),
-      totalPages: json['totalPages'] ?? 1,
-      totalElements: json['totalElements'] ?? 0,
-      pageNumber: json['pageNumber'] ?? 0,
+      content: content,
+      totalPages: size > 0 ? (total + size - 1) ~/ size : (total > 0 ? 1 : 0),
+      totalElements: total,
+      pageNumber: (json['pageNumber'] as num?)?.toInt() ?? 0,
     );
   }
 }

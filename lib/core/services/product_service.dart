@@ -22,16 +22,21 @@ class ProductService {
     int? categoryId,
     int? storeId,
   }) async {
-    final response = await _dio.get(Endpoints.products, queryParameters: {
-      'pageNumber': page,
-      'pageSize': size,
-      if (search != null && search.isNotEmpty) 'search': search,
-      if (categoryId != null) 'categoryId': categoryId,
-      if (storeId != null) 'storeId': storeId,
-    });
+    final response = await _dio.get(
+      Endpoints.products,
+      queryParameters: {
+        'pageNumber': page,
+        'pageSize': size,
+        if (search != null && search.isNotEmpty) 'search': search,
+        'categoryId': ?categoryId,
+        'storeId': ?storeId,
+      },
+    );
     final body = response.data as Map<String, dynamic>;
     final payload = body['payload'] as Map<String, dynamic>?;
-    if (payload == null) throw body['errorMessage'] ?? 'Failed to load products';
+    if (payload == null) {
+      throw body['errorMessage'] ?? 'Failed to load products';
+    }
     return PageableResponse.fromJson(payload, Product.fromJson);
   }
 
@@ -40,7 +45,7 @@ class ProductService {
       Endpoints.categories,
       queryParameters: {'pageNumber': 0, 'pageSize': 100},
     );
-    final body    = response.data as Map<String, dynamic>;
+    final body = response.data as Map<String, dynamic>;
     final payload = body['payload'] as Map<String, dynamic>?;
     if (payload == null) return [];
     final content = payload['content'] as List? ?? [];

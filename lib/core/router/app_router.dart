@@ -1,42 +1,74 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../features/auth/check_inbox_screen.dart';
 import '../../features/auth/forgot_password_screen.dart';
 import '../../features/auth/login_screen.dart';
 import '../../features/auth/register_screen.dart';
+import '../../features/auth/reset_password_screen.dart';
+import '../../features/auth/verify_email_screen.dart';
+import '../../features/individual/addresses/addresses_screen.dart';
 import '../../features/individual/cart/cart_screen.dart';
 import '../../features/individual/checkout/checkout_screen.dart';
+import '../../features/individual/home/home_screen.dart';
 import '../../features/individual/orders/order_detail_screen.dart';
 import '../../features/individual/orders/orders_screen.dart';
 import '../../features/individual/products/product_detail_screen.dart';
+import '../../features/individual/products/product_questions_screen.dart';
+import '../../features/individual/products/product_reviews_screen.dart';
 import '../../features/individual/products/products_screen.dart';
 import '../../features/individual/profile/profile_screen.dart';
+import '../../features/individual/refunds/refunds_screen.dart';
+import '../../features/individual/stores/store_detail_screen.dart';
+import '../../features/individual/stores/stores_screen.dart';
+import '../../features/individual/tracking/track_package_screen.dart';
+import '../../features/individual/tracking/tracking_screen.dart';
+import '../../features/individual/wishlist/wishlist_screen.dart';
 import '../../features/individual/shell/individual_shell.dart';
 import '../../features/shared/providers/auth_provider.dart';
+import 'fade_through_page.dart';
+
+/// Auth redirect rule (pure, unit-tested in test/core/router).
+/// Returns the path to redirect to, or null to stay.
+String? authRedirect({
+  required bool initDone,
+  required bool loggedIn,
+  required String location,
+}) {
+  // Init tamamlanmadan yönlendirme yapma — mevcut sayfada kal.
+  if (!initDone) return null;
+  final loc = location;
+  final isAuthRoute =
+      loc == '/login' || loc == '/register' || loc == '/forgot-password';
+  // Email-link screens work signed in or out (Phase 3 E).
+  final isLinkRoute =
+      loc == '/verify-email' ||
+      loc == '/reset-password' ||
+      loc == '/check-inbox';
+  final isPublicRoute =
+      loc == '/individual/home' ||
+      loc == '/individual/products' ||
+      loc.startsWith('/individual/products/') ||
+      loc == '/individual/stores' ||
+      loc.startsWith('/individual/stores/') ||
+      loc == '/individual/track' ||
+      loc.startsWith('/individual/track/');
+
+  if (isLinkRoute) return null;
+  if (!loggedIn && !isAuthRoute && !isPublicRoute) return '/login';
+  if (loggedIn && isAuthRoute) return '/individual/home';
+  return null;
+}
 
 final routerProvider = Provider<GoRouter>((ref) {
   final router = GoRouter(
-    initialLocation: '/individual/products',
-    redirect: (context, state) {
-      // Init tamamlanmadan yönlendirme yapma — mevcut sayfada kal.
-      final asyncInit = ref.read(authInitProvider);
-      if (!asyncInit.hasValue) return null;
-
-      final user = ref.read(authProvider);
-      final isLoggedIn = user != null;
-      final loc = state.matchedLocation;
-      final isAuthRoute = loc == '/login' || loc == '/register' || loc == '/forgot-password';
-      final isPublicRoute = loc == '/individual/products' ||
-          loc.startsWith('/individual/products/');
-
-      if (!isLoggedIn && !isAuthRoute && !isPublicRoute) return '/login';
-      if (isLoggedIn && isAuthRoute) return '/individual/products';
-      return null;
-    },
+    initialLocation: '/individual/home',
+    redirect: (context, state) => authRedirect(
+      initDone: ref.read(authInitProvider).hasValue,
+      loggedIn: ref.read(authProvider) != null,
+      location: state.matchedLocation,
+    ),
     routes: [
-      GoRoute(
-        path: '/login',
-        builder: (context, state) => const LoginScreen(),
-      ),
+      GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
       GoRoute(
         path: '/register',
         builder: (context, state) => const RegisterScreen(),
@@ -45,24 +77,69 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/forgot-password',
         builder: (context, state) => const ForgotPasswordScreen(),
       ),
+      // Email-link screens (public; opened by App Links from the mail).
+      GoRoute(
+        path: '/verify-email',
+        builder: (context, state) =>
+            VerifyEmailScreen(token: state.uri.queryParameters['token']),
+      ),
+      GoRoute(
+        path: '/reset-password',
+        builder: (context, state) =>
+            ResetPasswordScreen(token: state.uri.queryParameters['token']),
+      ),
+      GoRoute(
+        path: '/check-inbox',
+        builder: (context, state) =>
+            CheckInboxScreen(email: state.uri.queryParameters['email'] ?? ''),
+      ),
       ShellRoute(
         builder: (context, state, child) => IndividualShell(child: child),
         routes: [
           GoRoute(
-            path: '/individual/products',
+            path: '/individual/home',
             pageBuilder: (context, state) =>
-                const NoTransitionPage(child: ProductsScreen()),
+                fadeThroughPage(key: state.pageKey, child: const HomeScreen()),
+          ),
+          GoRoute(
+            path: '/individual/products',
+            pageBuilder: (context, state) {
+              final q = state.uri.queryParameters;
+              return fadeThroughPage(
+                key: state.pageKey,
+                child: ProductsScreen(
+                  categoryId: int.tryParse(q['categoryId'] ?? ''),
+                  search: q['search'],
+                  autofocus: q['focus'] == 'true',
+                ),
+              );
+            },
           ),
           GoRoute(
             path: '/individual/products/:id',
             builder: (context, state) => ProductDetailScreen(
               productId: int.parse(state.pathParameters['id']!),
+              heroTag: state.extra as String?,
             ),
+            routes: [
+              GoRoute(
+                path: 'reviews',
+                builder: (context, state) => ProductReviewsScreen(
+                  productId: int.parse(state.pathParameters['id']!),
+                ),
+              ),
+              GoRoute(
+                path: 'questions',
+                builder: (context, state) => ProductQuestionsScreen(
+                  productId: int.parse(state.pathParameters['id']!),
+                ),
+              ),
+            ],
           ),
           GoRoute(
             path: '/individual/cart',
             pageBuilder: (context, state) =>
-                const NoTransitionPage(child: CartScreen()),
+                fadeThroughPage(key: state.pageKey, child: const CartScreen()),
           ),
           GoRoute(
             path: '/individual/checkout',
@@ -70,19 +147,66 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: '/individual/orders',
-            pageBuilder: (context, state) =>
-                const NoTransitionPage(child: OrdersScreen()),
+            pageBuilder: (context, state) => fadeThroughPage(
+              key: state.pageKey,
+              child: const OrdersScreen(),
+            ),
+            // Nested so `go('/individual/orders/<id>')` keeps the list below
+            // the detail (back works after checkout's cancelled-payment jump).
+            routes: [
+              GoRoute(
+                path: ':id',
+                builder: (context, state) => OrderDetailScreen(
+                  orderId: int.parse(state.pathParameters['id']!),
+                ),
+              ),
+            ],
           ),
           GoRoute(
-            path: '/individual/orders/:id',
-            builder: (context, state) => OrderDetailScreen(
-              orderId: int.parse(state.pathParameters['id']!),
+            path: '/individual/addresses',
+            builder: (context, state) => const AddressesScreen(),
+          ),
+          GoRoute(
+            path: '/individual/wishlist',
+            pageBuilder: (context, state) => fadeThroughPage(
+              key: state.pageKey,
+              child: const WishlistScreen(),
             ),
           ),
           GoRoute(
+            path: '/individual/stores',
+            builder: (context, state) => const StoresScreen(),
+            routes: [
+              GoRoute(
+                path: ':id',
+                builder: (context, state) => StoreDetailScreen(
+                  storeId: int.parse(state.pathParameters['id']!),
+                ),
+              ),
+            ],
+          ),
+          GoRoute(
+            path: '/individual/refunds',
+            builder: (context, state) => const RefundsScreen(),
+          ),
+          GoRoute(
+            path: '/individual/track',
+            builder: (context, state) => const TrackPackageScreen(),
+            routes: [
+              GoRoute(
+                path: ':number',
+                builder: (context, state) => TrackingScreen(
+                  trackingNumber: state.pathParameters['number']!,
+                ),
+              ),
+            ],
+          ),
+          GoRoute(
             path: '/individual/profile',
-            pageBuilder: (context, state) =>
-                const NoTransitionPage(child: ProfileScreen()),
+            pageBuilder: (context, state) => fadeThroughPage(
+              key: state.pageKey,
+              child: const ProfileScreen(),
+            ),
           ),
         ],
       ),
@@ -90,8 +214,8 @@ final routerProvider = Provider<GoRouter>((ref) {
   );
 
   // Init tamamlandığında ve auth değiştiğinde router redirect'i yeniden çalıştır.
-  ref.listen(authInitProvider, (_, __) => router.refresh());
-  ref.listen(authProvider, (_, __) => router.refresh());
+  ref.listen(authInitProvider, (_, _) => router.refresh());
+  ref.listen(authProvider, (_, _) => router.refresh());
 
   return router;
 });

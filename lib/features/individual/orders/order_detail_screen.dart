@@ -1,352 +1,531 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_stripe/flutter_stripe.dart'
+    show FailureCode, StripeException;
 import 'package:go_router/go_router.dart';
 import '../../../core/models/order.dart';
+import '../../../core/models/refund.dart';
+import '../../../core/api/app_exception.dart';
 import '../../../core/services/order_service.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/vendora_tokens.dart';
+import '../../shared/providers/my_reviews_provider.dart';
+import '../../shared/sheets/product_review_sheet.dart';
+import '../../shared/sheets/refund_sheet.dart';
+import '../../shared/sheets/store_review_sheet.dart';
+import '../../shared/widgets/app_button.dart';
+import '../../shared/widgets/app_image.dart';
+import '../../shared/widgets/bottom_action_bar.dart';
+import '../../shared/widgets/error_retry_view.dart';
+import '../../shared/widgets/payment_success.dart';
+import '../../shared/widgets/price_text.dart';
+import '../../shared/widgets/reviewed_label.dart';
+import '../../shared/widgets/skeleton.dart';
+import '../../shared/widgets/status_badge.dart';
+import '../checkout/stripe_payment.dart';
+import '../refunds/refund_status_badge.dart';
+import '../refunds/refunds_controller.dart';
+import 'order_date.dart';
+import 'order_detail_controller.dart';
+import 'orders_controller.dart';
+import 'shipment_card.dart';
 
-class OrderDetailScreen extends ConsumerStatefulWidget {
+class OrderDetailScreen extends ConsumerWidget {
   final int orderId;
   const OrderDetailScreen({super.key, required this.orderId});
 
   @override
-  ConsumerState<OrderDetailScreen> createState() => _OrderDetailScreenState();
+  Widget build(BuildContext context, WidgetRef ref) {
+    final order = ref.watch(orderDetailProvider(orderId));
+    // Opened with `go` (e.g. after a cancelled payment) there is nothing to
+    // pop; back then goes to the orders list instead of leaving the app.
+    final router = GoRouter.maybeOf(context);
+    final canPop = router?.canPop() ?? Navigator.of(context).canPop();
+    void back() =>
+        canPop ? Navigator.of(context).pop() : router?.go('/individual/orders');
+    return PopScope(
+      canPop: canPop,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) back();
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text('orders.detail'.tr()),
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back_ios_new_rounded),
+            tooltip: 'common.back'.tr(),
+            onPressed: back,
+          ),
+        ),
+        body: order.when(
+          loading: () => const _DetailSkeleton(),
+          error: (e, _) => ErrorRetryView(
+            error: e,
+            onRetry: () => ref.invalidate(orderDetailProvider(orderId)),
+          ),
+          data: (o) => _Content(order: o),
+        ),
+        bottomNavigationBar: switch (order.valueOrNull) {
+          final o? when o.status == OrderStatus.PENDING => _PayBar(order: o),
+          _ => null,
+        },
+      ),
+    );
+  }
 }
 
-class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
-  Order?  _order;
-  bool    _isLoading = true;
-  String? _error;
-
-  @override
-  void initState() {
-    super.initState();
-    _loadOrder();
-  }
-
-  Future<void> _loadOrder() async {
-    try {
-      final order =
-          await ref.read(orderServiceProvider).getOrder(widget.orderId);
-      setState(() { _order = order; _isLoading = false; });
-    } catch (e) {
-      setState(() { _error = e.toString(); _isLoading = false; });
-    }
-  }
+class _DetailSkeleton extends StatelessWidget {
+  const _DetailSkeleton();
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text('orders.detail'.tr()),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded),
-          onPressed: () => context.pop(),
-        ),
-      ),
-      body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : _error != null
-              ? Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(Icons.error_outline_rounded,
-                          size: 48, color: AppColors.textMuted),
-                      const SizedBox(height: 12),
-                      Text(_error!,
-                          style: const TextStyle(
-                              color: AppColors.textSecondary, fontSize: 13)),
-                      const SizedBox(height: 20),
-                      ElevatedButton.icon(
-                        onPressed: _loadOrder,
-                        icon: const Icon(Icons.refresh_rounded, size: 18),
-                        label: Text('common.retry'.tr()),
-                      ),
-                    ],
-                  ),
-                )
-              : _buildContent(),
+    return ListView(
+      physics: const NeverScrollableScrollPhysics(),
+      padding: const EdgeInsets.all(VendoraTokens.screenPadding),
+      children: const [
+        Skeleton(shape: SkeletonShape.listTile),
+        SizedBox(height: VendoraTokens.s16),
+        Skeleton(shape: SkeletonShape.listTile),
+        SizedBox(height: VendoraTokens.gridGap),
+        Skeleton(shape: SkeletonShape.listTile),
+      ],
     );
   }
+}
 
-  Widget _buildContent() {
-    final order = _order!;
+class _Content extends StatelessWidget {
+  final Order order;
+  const _Content({required this.order});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final tt = Theme.of(context).textTheme;
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(VendoraTokens.screenPadding),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Order summary card
-          _SectionCard(
-            children: [
-              _InfoRow(
-                icon: Icons.tag_rounded,
-                label: 'orders.orderId'.tr(),
-                value: '#${order.id}',
-              ),
-              _InfoRow(
-                icon: Icons.calendar_today_outlined,
-                label: 'orders.date'.tr(),
-                value: _formatDate(order.createdAt),
-              ),
-              _InfoRow(
-                icon: Icons.info_outline_rounded,
-                label: 'orders.statusLabel'.tr(),
-                value: 'orders.status.${order.status.name}'.tr(),
-                valueColor: _statusColor(order.status),
-              ),
-              _InfoRow(
-                icon: Icons.payments_outlined,
-                label: 'orders.total'.tr(),
-                value: '₺${order.grandTotal.toStringAsFixed(2)}',
-                valueStyle: const TextStyle(
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.primary,
-                    fontSize: 17),
-              ),
-            ],
+          _Card(
+            key: Key('order-header-${order.id}'),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'orders.orderNumber'.tr(args: ['${order.id}']),
+                        style: tt.titleMedium!.copyWith(color: t.fg),
+                      ),
+                      const SizedBox(height: VendoraTokens.s4),
+                      Text(
+                        formatOrderDate(context, order.createdAt),
+                        style: tt.bodySmall!.copyWith(color: t.muted),
+                      ),
+                    ],
+                  ),
+                ),
+                StatusBadge(status: order.status),
+              ],
+            ),
           ),
-          const SizedBox(height: 20),
-
-          // Items
           if (order.items.isNotEmpty) ...[
-            _SectionHeader(
-              icon: Icons.inventory_2_outlined,
-              label: 'orders.items'.tr(),
-            ),
-            const SizedBox(height: 10),
-            _SectionCard(
-              children: order.items
-                  .map((item) => Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 8),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(item.productName,
-                                      style: const TextStyle(
-                                          fontWeight: FontWeight.w500,
-                                          fontSize: 14)),
-                                  const SizedBox(height: 2),
-                                  Text('× ${item.quantity}',
-                                      style: const TextStyle(
-                                          color: AppColors.textSecondary,
-                                          fontSize: 12)),
-                                ],
-                              ),
-                            ),
-                            Text(
-                              '₺${item.subtotal.toStringAsFixed(2)}',
-                              style: const TextStyle(
-                                  fontWeight: FontWeight.w600, fontSize: 14),
-                            ),
-                          ],
-                        ),
-                      ))
-                  .toList(),
-            ),
-            const SizedBox(height: 20),
+            const SizedBox(height: VendoraTokens.s20),
+            _SectionTitle('orders.items'.tr()),
+            _Card(child: _ItemList(items: order.items)),
           ],
-
-          // Sub-orders
           if (order.subOrders.isNotEmpty) ...[
-            _SectionHeader(
-              icon: Icons.local_shipping_outlined,
-              label: 'orders.subOrders'.tr(),
-            ),
-            const SizedBox(height: 10),
-            ...order.subOrders
-                .map((sub) => _SubOrderCard(order: sub)),
+            const SizedBox(height: VendoraTokens.s20),
+            _SectionTitle('orders.subOrders'.tr()),
+            for (final sub in order.subOrders) _SubOrderCard(order: sub),
           ],
+          const SizedBox(height: VendoraTokens.s20),
+          _Card(
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'orders.total'.tr(),
+                    style: tt.titleSmall!.copyWith(color: t.muted),
+                  ),
+                ),
+                PriceText(order.grandTotal, size: PriceSize.large),
+              ],
+            ),
+          ),
         ],
       ),
     );
   }
+}
 
-  Color _statusColor(OrderStatus s) => switch (s) {
-        OrderStatus.PENDING    => AppColors.warning,
-        OrderStatus.PAID       => AppColors.primary,
-        OrderStatus.DELIVERED ||
-        OrderStatus.PARTIALLY_DELIVERED => AppColors.success,
-        OrderStatus.CANCELLED  => AppColors.error,
-        _                      => AppColors.textSecondary,
-      };
+class _SectionTitle extends StatelessWidget {
+  final String text;
+  const _SectionTitle(this.text);
 
-  String _formatDate(String raw) {
-    try {
-      final dt = DateTime.parse(raw);
-      return '${dt.day}/${dt.month}/${dt.year}';
-    } catch (_) {
-      return raw;
-    }
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: VendoraTokens.s10),
+    child: Text(
+      text,
+      style: Theme.of(
+        context,
+      ).textTheme.titleMedium!.copyWith(color: context.tokens.fg),
+    ),
+  );
+}
+
+class _Card extends StatelessWidget {
+  final Widget child;
+  const _Card({super.key, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(VendoraTokens.s16),
+      decoration: BoxDecoration(
+        color: t.card,
+        borderRadius: BorderRadius.circular(t.radiusCard),
+        boxShadow: t.cardShadow,
+      ),
+      child: child,
+    );
   }
 }
 
-class _SubOrderCard extends StatelessWidget {
+class _ItemList extends StatelessWidget {
+  final List<OrderItem> items;
+
+  /// Optional per-item action row (review / refund) under the item.
+  final Widget? Function(OrderItem item)? actionsFor;
+  const _ItemList({required this.items, this.actionsFor});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final tt = Theme.of(context).textTheme;
+    return Column(
+      children: [
+        for (var i = 0; i < items.length; i++) ...[
+          if (i > 0)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: VendoraTokens.s10),
+              child: Divider(height: 1, color: t.line),
+            ),
+          InkWell(
+            key: Key('order-item-${items[i].id}'),
+            onTap: () =>
+                context.push('/individual/products/${items[i].productId}'),
+            borderRadius: BorderRadius.circular(t.radiusChip),
+            child: Row(
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(t.radiusChip),
+                  child: AppImage(
+                    source: items[i].image,
+                    width: t.cartThumb,
+                    height: t.cartThumb,
+                  ),
+                ),
+                const SizedBox(width: VendoraTokens.s12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        items[i].productName,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: tt.titleSmall!.copyWith(color: t.fg),
+                      ),
+                      const SizedBox(height: VendoraTokens.s4),
+                      Row(
+                        children: [
+                          Text(
+                            '${items[i].quantity} ×',
+                            style: tt.bodySmall!.copyWith(color: t.muted),
+                          ),
+                          const SizedBox(width: VendoraTokens.s4),
+                          PriceText(items[i].price, size: PriceSize.small),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: VendoraTokens.s8),
+                PriceText(items[i].subtotal),
+              ],
+            ),
+          ),
+          if (actionsFor?.call(items[i]) case final actions?) ...[
+            const SizedBox(height: VendoraTokens.s8),
+            actions,
+          ],
+        ],
+      ],
+    );
+  }
+}
+
+class _SubOrderCard extends ConsumerWidget {
   final Order order;
   const _SubOrderCard({required this.order});
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.circular(14),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.04),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Text('#${order.id}',
-                  style: const TextStyle(
-                      fontWeight: FontWeight.w700, fontSize: 14)),
-              const Spacer(),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: AppColors.primaryLight,
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Text(
-                  'orders.status.${order.status.name}'.tr(),
-                  style: const TextStyle(
-                      color: AppColors.primary,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700),
-                ),
-              ),
-            ],
-          ),
-          if (order.items.isNotEmpty) ...[
-            const SizedBox(height: 10),
-            Divider(color: Theme.of(context).dividerColor, height: 1),
-            const SizedBox(height: 10),
-            ...order.items.map((item) => Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 3),
-                  child: Row(
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = context.tokens;
+    final tt = Theme.of(context).textTheme;
+    final delivered = order.status == OrderStatus.DELIVERED;
+    final shipped =
+        order.status != OrderStatus.PENDING &&
+        order.status != OrderStatus.CANCELLED;
+    // Only delivered sub-orders need the user's refund requests.
+    final refunds = delivered
+        ? (ref.watch(refundByItemProvider).valueOrNull ?? const {})
+        : const <int, RefundRequest>{};
+    final daysLeft = order.refundDaysLeft(DateTime.now());
+    final storeId = order.storeId;
+    final storeName = order.storeName;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: VendoraTokens.gridGap),
+      child: _Card(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Expanded(
-                          child: Text('${item.productName} × ${item.quantity}',
-                              style: const TextStyle(
-                                  fontSize: 13,
-                                  color: AppColors.textSecondary))),
-                      Text('₺${item.subtotal.toStringAsFixed(2)}',
-                          style: const TextStyle(
-                              fontSize: 13, fontWeight: FontWeight.w600)),
+                      if (storeName != null && storeName.isNotEmpty)
+                        Text(
+                          storeName,
+                          style: tt.titleSmall!.copyWith(color: t.fg),
+                        ),
+                      Text(
+                        'orders.subOrderNumber'.tr(args: ['${order.id}']),
+                        style:
+                            (storeName == null || storeName.isEmpty
+                                    ? tt.titleSmall
+                                    : tt.bodySmall)!
+                                .copyWith(
+                                  color: storeName == null || storeName.isEmpty
+                                      ? t.fg
+                                      : t.muted,
+                                ),
+                      ),
                     ],
                   ),
-                )),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _SectionHeader extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  const _SectionHeader({required this.icon, required this.label});
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Icon(icon, size: 16, color: AppColors.textSecondary),
-        const SizedBox(width: 6),
-        Text(label,
-            style: const TextStyle(
-                fontSize: 15, fontWeight: FontWeight.w700)),
-      ],
-    );
-  }
-}
-
-class _SectionCard extends StatelessWidget {
-  final List<Widget> children;
-  const _SectionCard({required this.children});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.circular(14),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.04),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          for (int i = 0; i < children.length; i++) ...[
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: children[i],
+                ),
+                StatusBadge(status: order.status),
+              ],
             ),
-            if (i < children.length - 1)
-              Divider(height: 1, color: Theme.of(context).dividerColor),
+            if (shipped) ...[
+              const SizedBox(height: VendoraTokens.s12),
+              ShipmentCard(subOrderId: order.id),
+            ],
+            if (order.items.isNotEmpty) ...[
+              const SizedBox(height: VendoraTokens.s12),
+              _ItemList(
+                items: order.items,
+                actionsFor: delivered
+                    ? (item) => _ItemActions(
+                        item: item,
+                        refund: refunds[item.id],
+                        canRefund: daysLeft != null,
+                      )
+                    : null,
+              ),
+            ],
+            if (delivered && daysLeft != null) ...[
+              const SizedBox(height: VendoraTokens.s12),
+              Row(
+                key: Key('refund-window-${order.id}'),
+                children: [
+                  ExcludeSemantics(
+                    child: Icon(
+                      Icons.event_available_outlined,
+                      size: 18,
+                      color: t.muted,
+                    ),
+                  ),
+                  const SizedBox(width: VendoraTokens.s6),
+                  Expanded(
+                    child: Text(
+                      'orders.refundDaysLeft'.tr(args: ['$daysLeft']),
+                      style: tt.bodySmall!.copyWith(color: t.muted),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+            if (delivered && storeId != null && storeId != 0) ...[
+              const SizedBox(height: VendoraTokens.s12),
+              if (ref
+                      .watch(reviewedStoreIdsProvider)
+                      .valueOrNull
+                      ?.contains(storeId) ??
+                  false)
+                ReviewedLabel(
+                  key: Key('store-rated-${order.id}'),
+                  label: 'orders.storeRated'.tr(),
+                )
+              else
+                AppButton(
+                  key: Key('rate-store-${order.id}'),
+                  label: 'orders.rateStore'.tr(),
+                  icon: Icons.storefront_outlined,
+                  variant: AppButtonVariant.secondary,
+                  expanded: true,
+                  onPressed: () async {
+                    final done = await showStoreReviewSheet(
+                      context,
+                      storeId: storeId,
+                      storeName: storeName ?? '',
+                    );
+                    if (done == true) ref.invalidate(reviewedStoreIdsProvider);
+                  },
+                ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
 }
 
-class _InfoRow extends StatelessWidget {
-  final IconData icon;
-  final String   label;
-  final String   value;
-  final Color?   valueColor;
-  final TextStyle? valueStyle;
-
-  const _InfoRow({
-    required this.icon,
-    required this.label,
-    required this.value,
-    this.valueColor,
-    this.valueStyle,
+/// Review + refund actions under one item of a delivered sub-order.
+class _ItemActions extends ConsumerWidget {
+  final OrderItem item;
+  final RefundRequest? refund;
+  final bool canRefund;
+  const _ItemActions({
+    required this.item,
+    required this.refund,
+    required this.canRefund,
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final request = refund;
+    final reviewed =
+        ref
+            .watch(reviewedProductIdsProvider)
+            .valueOrNull
+            ?.contains(item.productId) ??
+        false;
     return Row(
       children: [
-        Icon(icon, size: 16, color: AppColors.textMuted),
-        const SizedBox(width: 8),
         Expanded(
-          child: Text(label,
-              style: const TextStyle(
-                  color: AppColors.textSecondary, fontSize: 13)),
+          child: reviewed
+              ? ReviewedLabel(
+                  key: Key('reviewed-${item.id}'),
+                  label: 'orders.reviewed'.tr(),
+                )
+              : AppButton(
+                  key: Key('review-button-${item.id}'),
+                  label: 'orders.rateProduct'.tr(),
+                  icon: Icons.star_outline_rounded,
+                  variant: AppButtonVariant.secondary,
+                  expanded: true,
+                  onPressed: () async {
+                    final done = await showProductReviewSheet(
+                      context,
+                      productId: item.productId,
+                      productName: item.productName,
+                    );
+                    if (done == true) {
+                      ref.invalidate(reviewedProductIdsProvider);
+                    }
+                  },
+                ),
         ),
-        Text(
-          value,
-          style: valueStyle ??
-              TextStyle(
-                fontWeight: FontWeight.w600,
-                fontSize: 13,
-                color: valueColor,
-              ),
-        ),
+        if (request != null || canRefund) ...[
+          const SizedBox(width: VendoraTokens.s8),
+          Expanded(
+            child: request != null
+                ? FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: RefundStatusBadge(status: request.status),
+                  )
+                : AppButton(
+                    key: Key('refund-button-${item.id}'),
+                    label: 'orders.requestRefund'.tr(),
+                    variant: AppButtonVariant.text,
+                    expanded: true,
+                    onPressed: () async {
+                      final sent = await showRefundSheet(context, item: item);
+                      if (sent == true) {
+                        ref.invalidate(refundByItemProvider);
+                        ref.invalidate(myRefundsProvider);
+                      }
+                    },
+                  ),
+          ),
+        ],
       ],
+    );
+  }
+}
+
+/// Floating "Pay now" bar for PENDING orders (existing PaymentSheet flow).
+class _PayBar extends ConsumerStatefulWidget {
+  const _PayBar({required this.order});
+  final Order order;
+
+  @override
+  ConsumerState<_PayBar> createState() => _PayBarState();
+}
+
+class _PayBarState extends ConsumerState<_PayBar> {
+  bool _busy = false;
+
+  Future<void> _pay() async {
+    setState(() => _busy = true);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final secret = await ref
+          .read(orderServiceProvider)
+          .createPaymentIntent(widget.order.id);
+      await ref.read(stripePaymentProvider)(secret);
+      if (mounted) await showPaymentSuccess(context);
+      ref.invalidate(orderDetailProvider(widget.order.id));
+      ref.invalidate(ordersProvider);
+    } on StripeException catch (e) {
+      if (e.error.code != FailureCode.Canceled) {
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(
+              e.error.localizedMessage ?? 'checkout.paymentFailed'.tr(),
+            ),
+          ),
+        );
+      }
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(appExceptionText(e))));
+      // e.g. PAYMENT_ALREADY_COMPLETED: the backend may have just marked it
+      // paid (lost webhook), so show the current status.
+      ref.invalidate(orderDetailProvider(widget.order.id));
+      ref.invalidate(ordersProvider);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return BottomActionBar(
+      key: const Key('order-pay-now'),
+      label: 'orders.total'.tr(),
+      price: widget.order.grandTotal,
+      ctaLabel: 'orders.payNow'.tr(),
+      loading: _busy,
+      onCta: _busy ? null : _pay,
     );
   }
 }
