@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vendora_mobile/core/theme/app_theme.dart';
+import 'goldens.dart';
 
 /// Loads the real en.json (plus optional extra key files) so goldens show text.
 class _FileLoader extends AssetLoader {
@@ -63,6 +64,7 @@ void screenGolden(
   });
 
   goldenTest(
+    skip: skipGoldens,
     name,
     fileName: name,
     pumpBeforeTest: (t) async {

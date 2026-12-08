@@ -11,6 +11,7 @@ import 'package:vendora_mobile/features/individual/orders/order_detail_screen.da
 import 'package:vendora_mobile/features/individual/orders/orders_screen.dart';
 
 import '../../../support/signed_in.dart';
+import '../../../support/goldens.dart';
 
 class MockOrderService extends Mock implements OrderService {}
 
@@ -58,6 +59,7 @@ void _golden(
   void Function(MockOrderService) arrange,
 ) {
   goldenTest(
+    skip: skipGoldens,
     name,
     fileName: name,
     pumpBeforeTest: (t) async {

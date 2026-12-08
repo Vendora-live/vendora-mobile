@@ -16,6 +16,7 @@ import 'package:vendora_mobile/features/individual/tracking/tracking_screen.dart
 import 'package:vendora_mobile/features/shared/sheets/refund_sheet.dart';
 
 import '../../../support/signed_in.dart';
+import '../../../support/goldens.dart';
 
 class MockRefundService extends Mock implements RefundService {}
 
@@ -54,6 +55,7 @@ Widget _screen(
 
 void _golden(String name, Widget screen, List<Override> Function() overrides) {
   goldenTest(
+    skip: skipGoldens,
     name,
     fileName: name,
     pumpBeforeTest: (t) async {

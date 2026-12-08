@@ -2,6 +2,7 @@ import 'package:alchemist/alchemist.dart';
 import 'package:flutter/material.dart';
 import 'package:vendora_mobile/core/theme/app_theme.dart';
 import 'package:vendora_mobile/core/theme/vendora_tokens.dart';
+import '../../support/goldens.dart';
 
 class _Sample extends StatelessWidget {
   const _Sample();
@@ -72,6 +73,7 @@ class _Sample extends StatelessWidget {
 
 void main() {
   goldenTest(
+    skip: skipGoldens,
     'theme sample',
     fileName: 'theme_sample',
     builder: () => GoldenTestGroup(

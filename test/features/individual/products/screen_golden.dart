@@ -11,6 +11,7 @@ import 'package:vendora_mobile/features/shared/providers/auth_provider.dart';
 import 'package:vendora_mobile/features/individual/products/products_controller.dart';
 
 import '../../../support/fake_token_storage.dart';
+import '../../../support/goldens.dart';
 
 class _MockAuthService extends Mock implements AuthService {}
 
@@ -55,6 +56,7 @@ void screenGolden(
   double height = 800,
 }) {
   goldenTest(
+    skip: skipGoldens,
     name,
     fileName: name,
     pumpBeforeTest: (tester) async {

@@ -42,6 +42,7 @@ features/shared      providers (auth, cart), widgets (login_prompt)
 - Design system: `design-system/vendora/MASTER.md` + `lib/core/theme/vendora_tokens.dart` (`context.tokens`). No `Colors.*`, `Color(0x…)`, `fontSize:`, `BorderRadius.circular(<n>)` or `AppColors.*` under `lib/features`; reuse `lib/features/shared/widgets/`.
 - Images: always `resolveImageUrl` (lib/core/utils/image_url.dart) → `AppImage`. Backend sends `categories/x.jfif` (bundled asset), bare filenames (`/uploads/<name>`) or `/uploads/...`.
 - Widget/golden tests must pump under `AppTheme.light`/`dark` (shared widgets need `VendoraTokens`); goldens are alchemist CI mode (`test/flutter_test_config.dart`).
+- Goldens: Linux is the source (font rendering differs by OS). Every `goldenTest` passes `skip: skipGoldens` (`test/support/goldens.dart`), so Windows runs skip them; GitHub CI compares them. To update: push, let CI fail, download the `linux-goldens` artifact and copy its PNGs over `test/**/goldens/ci/` (never `--update-goldens` on Windows).
 - Services must throw `AppException`s or let `DioException` propagate — never plain strings (screens map via `AppException.from`).
 - Shell hides the floating nav on `/individual/products/:id`, `/individual/orders/:id`, `/individual/checkout` (they have their own bottom bar).
 - Nav has 5 tabs (explore, cart, favorites, orders, account). Redirect rules live in the pure `authRedirect()` (tested in `test/core/router/app_router_test.dart`); new public paths go there.

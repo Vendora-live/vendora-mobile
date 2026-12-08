@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vendora_mobile/core/theme/app_theme.dart';
+import 'goldens.dart';
 
 /// Light + dark golden of a whole screen at 360dp, with provider overrides
 /// and no network. [home] is built once per theme.
@@ -14,6 +15,7 @@ void screenGolden(
   Future<void> Function(WidgetTester tester)? afterPump,
 }) {
   goldenTest(
+    skip: skipGoldens,
     name,
     fileName: name,
     pumpBeforeTest: (tester) async {

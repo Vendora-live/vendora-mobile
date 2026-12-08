@@ -2,6 +2,7 @@ import 'package:alchemist/alchemist.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:vendora_mobile/core/theme/app_theme.dart';
+import '../../../support/goldens.dart';
 
 /// Wraps [child] in a themed MaterialApp for widget tests.
 Widget wrapApp(
@@ -26,6 +27,7 @@ Widget wrapApp(
 /// Light + dark golden for a widget, 360dp wide.
 void themedGolden(String name, Widget Function() child, {double width = 360}) {
   goldenTest(
+    skip: skipGoldens,
     name,
     fileName: name,
     pumpBeforeTest: precacheImages,
