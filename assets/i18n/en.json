@@ -577,7 +577,8 @@
       "toastWeb": "Opens vendora.live in the browser",
       "logout": "Log out",
       "logoutTitle": "Log out?",
-      "logoutBody": "You will need to sign in again."
+      "logoutBody": "You will need to sign in again.",
+      "webCopied": "Link copied: vendora.live"
     },
     "noStore": {
       "title": "Your store isn’t set up yet",

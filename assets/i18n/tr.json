@@ -577,7 +577,8 @@
       "toastWeb": "vendora.live web panelinde açılır",
       "logout": "Çıkış yap",
       "logoutTitle": "Çıkış yapılsın mı?",
-      "logoutBody": "Tekrar giriş yapman gerekecek."
+      "logoutBody": "Tekrar giriş yapman gerekecek.",
+      "webCopied": "Bağlantı kopyalandı: vendora.live"
     },
     "noStore": {
       "title": "Mağazan henüz hazır değil",

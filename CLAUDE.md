@@ -5,7 +5,7 @@ Workspace rules (TDD, git, Karpathy principles): `../CLAUDE.md`. Roadmap + statu
 
 ## Commands
 - Deps: `flutter pub get` · Lint: `flutter analyze` (target: 0 issues) · Tests: `flutter test`
-- Run on Android emulator against local backend: `flutter run --dart-define=BASE_URL=http://10.0.2.2:8080 --dart-define=STRIPE_KEY=<pk_test from .env>`
+- Run on Android emulator against local backend: `flutter run --dart-define=BASE_URL=http://10.0.2.2:8080 --dart-define=STRIPE_KEY=<pk_test from .env>` (optional `--dart-define=WEB_URL=http://10.0.2.2:4200` so "Open web panel" reaches the local Angular dev server; default `https://vendora.live`)
   (planned: `--dart-define-from-file=.env.development.json`). `localhost` does not work from the emulator.
 
 ## Stack
