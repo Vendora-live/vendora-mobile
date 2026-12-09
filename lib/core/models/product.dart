@@ -53,6 +53,23 @@ class Product {
     );
   }
 
+  /// Local snapshot (e.g. recently viewed); [Product.fromJson] reads it back.
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'name': name,
+    'description': description,
+    'unitPrice': unitPrice,
+    'stockQuantity': stockQuantity,
+    'sku': sku,
+    'categoryId': categoryId,
+    'categoryName': categoryName,
+    'storeId': storeId,
+    'storeName': storeName,
+    'images': images.map((i) => i.toJson()).toList(),
+    'averageRating': averageRating,
+    'reviewCount': reviewCount,
+  };
+
   String? get primaryImageUrl {
     if (images.isEmpty) return null;
     final primary = images.where((i) => i.isPrimary).firstOrNull;
@@ -79,6 +96,13 @@ class ProductImage {
 
   /// Network url for current screens; '' when the image is not a network one.
   String get imageUrl => image.networkUrl ?? '';
+
+  /// Stores the resolved url/asset path; [resolveImageUrl] maps it back.
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'imageUrl': image.networkUrl ?? image.assetPath ?? '',
+    'isPrimary': isPrimary,
+  };
 
   factory ProductImage.fromJson(Map<String, dynamic> json) {
     return ProductImage(

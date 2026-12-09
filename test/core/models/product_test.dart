@@ -110,6 +110,35 @@ void main() {
     });
   });
 
+  group('Product.toJson (local snapshot, e.g. recently viewed)', () {
+    test('round-trips through fromJson, images included', () {
+      final src = Product.fromJson({
+        ...Map<String, dynamic>.from(_productJson),
+        'images': [
+          {'id': 1, 'imageUrl': 'https://cdn.test/a.jpg', 'isPrimary': false},
+          {'id': 2, 'imageUrl': 'b.jpg', 'isPrimary': true},
+          {'id': 3, 'imageUrl': 'categories/x.jfif', 'isPrimary': false},
+        ],
+      });
+      final p = Product.fromJson(src.toJson());
+      expect(p.id, src.id);
+      expect(p.name, src.name);
+      expect(p.description, src.description);
+      expect(p.unitPrice, src.unitPrice);
+      expect(p.stockQuantity, src.stockQuantity);
+      expect(p.sku, src.sku);
+      expect(p.categoryId, src.categoryId);
+      expect(p.categoryName, src.categoryName);
+      expect(p.storeId, src.storeId);
+      expect(p.storeName, src.storeName);
+      expect(p.averageRating, src.averageRating);
+      expect(p.reviewCount, src.reviewCount);
+      expect(p.images.map((i) => i.image), src.images.map((i) => i.image));
+      expect(p.images.map((i) => i.isPrimary), [false, true, false]);
+      expect(p.primaryImage, src.primaryImage);
+    });
+  });
+
   group('Category.fromJson (backend DtoCategory)', () {
     test('maps id and name, ignores parentId/timestamps', () {
       final c = Category.fromJson({

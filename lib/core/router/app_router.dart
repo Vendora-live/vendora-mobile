@@ -24,7 +24,17 @@ import '../../features/individual/tracking/track_package_screen.dart';
 import '../../features/individual/tracking/tracking_screen.dart';
 import '../../features/individual/wishlist/wishlist_screen.dart';
 import '../../features/individual/shell/individual_shell.dart';
+import '../../features/seller/account/seller_account_screen.dart';
+import '../../features/seller/orders/seller_order_detail_screen.dart';
+import '../../features/seller/orders/seller_orders_screen.dart';
+import '../../features/seller/products/seller_products_screen.dart';
+import '../../features/seller/questions/seller_questions_screen.dart';
+import '../../features/seller/refunds/seller_refunds_screen.dart';
+import '../../features/seller/reviews/seller_reviews_screen.dart';
+import '../../features/seller/shell/seller_shell.dart';
+import '../../features/seller/today/today_screen.dart';
 import '../../features/shared/providers/auth_provider.dart';
+import '../models/order.dart';
 import 'fade_through_page.dart';
 
 /// Auth redirect rule (pure, unit-tested in test/core/router).
@@ -33,6 +43,7 @@ String? authRedirect({
   required bool initDone,
   required bool loggedIn,
   required String location,
+  String? role,
 }) {
   // Init tamamlanmadan yönlendirme yapma — mevcut sayfada kal.
   if (!initDone) return null;
@@ -54,10 +65,23 @@ String? authRedirect({
       loc.startsWith('/individual/track/');
 
   if (isLinkRoute) return null;
+  final isSellerRoute = loc == '/seller' || loc.startsWith('/seller/');
+  if (!loggedIn && isSellerRoute) return '/login';
+  if (loggedIn && role == 'CORPORATE') {
+    if (isAuthRoute || loc == '/individual' || loc.startsWith('/individual/')) {
+      return '/seller/today';
+    }
+    if (isSellerRoute) return null;
+  }
+  if (loggedIn && isSellerRoute) return '/individual/home';
   if (!loggedIn && !isAuthRoute && !isPublicRoute) return '/login';
   if (loggedIn && isAuthRoute) return '/individual/home';
   return null;
 }
+
+/// `?tab=<n>` on seller list routes (Today cards deep-link into a tab).
+int _tab(GoRouterState state) =>
+    int.tryParse(state.uri.queryParameters['tab'] ?? '') ?? 0;
 
 final routerProvider = Provider<GoRouter>((ref) {
   final router = GoRouter(
@@ -66,6 +90,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       initDone: ref.read(authInitProvider).hasValue,
       loggedIn: ref.read(authProvider) != null,
       location: state.matchedLocation,
+      role: ref.read(authProvider)?.role,
     ),
     routes: [
       GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
@@ -207,6 +232,62 @@ final routerProvider = Provider<GoRouter>((ref) {
               key: state.pageKey,
               child: const ProfileScreen(),
             ),
+          ),
+        ],
+      ),
+      ShellRoute(
+        builder: (context, state, child) => SellerShell(child: child),
+        routes: [
+          GoRoute(
+            path: '/seller/today',
+            pageBuilder: (context, state) =>
+                fadeThroughPage(key: state.pageKey, child: const TodayScreen()),
+          ),
+          GoRoute(
+            path: '/seller/orders',
+            pageBuilder: (context, state) => fadeThroughPage(
+              key: state.pageKey,
+              child: SellerOrdersScreen(initialTab: _tab(state)),
+            ),
+            routes: [
+              GoRoute(
+                path: ':id',
+                builder: (context, state) => SellerOrderDetailScreen(
+                  subOrderId: int.parse(state.pathParameters['id']!),
+                  initial: state.extra as Order?,
+                ),
+              ),
+            ],
+          ),
+          GoRoute(
+            path: '/seller/products',
+            pageBuilder: (context, state) => fadeThroughPage(
+              key: state.pageKey,
+              child: SellerProductsScreen(
+                lowStockOnly: state.uri.queryParameters['filter'] == 'low',
+              ),
+            ),
+          ),
+          GoRoute(
+            path: '/seller/account',
+            pageBuilder: (context, state) => fadeThroughPage(
+              key: state.pageKey,
+              child: const SellerAccountScreen(),
+            ),
+          ),
+          GoRoute(
+            path: '/seller/refunds',
+            builder: (context, state) => const SellerRefundsScreen(),
+          ),
+          GoRoute(
+            path: '/seller/questions',
+            builder: (context, state) =>
+                SellerQuestionsScreen(initialTab: _tab(state)),
+          ),
+          GoRoute(
+            path: '/seller/reviews',
+            builder: (context, state) =>
+                SellerReviewsScreen(initialTab: _tab(state)),
           ),
         ],
       ),

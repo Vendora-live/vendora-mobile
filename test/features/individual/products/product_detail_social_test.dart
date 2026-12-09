@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vendora_mobile/core/models/api_response.dart';
 import 'package:vendora_mobile/core/models/product.dart';
 import 'package:vendora_mobile/core/models/product_question.dart';
@@ -13,6 +14,7 @@ import 'package:vendora_mobile/core/services/question_service.dart';
 import 'package:vendora_mobile/core/services/review_service.dart';
 import 'package:vendora_mobile/core/services/wishlist_service.dart';
 import 'package:vendora_mobile/core/theme/app_theme.dart';
+import 'package:vendora_mobile/features/individual/home/recently_viewed.dart';
 import 'package:vendora_mobile/features/individual/products/product_detail_screen.dart';
 import 'package:vendora_mobile/features/shared/providers/auth_provider.dart';
 
@@ -225,5 +227,20 @@ void main() {
     await t.tap(find.byKey(const Key('detail.store')));
     await t.pumpAndSettle();
     expect(pushed.single, '/individual/stores/2');
+  });
+
+  testWidgets('opening a product records it as recently viewed', (t) async {
+    SharedPreferences.setMockInitialValues({});
+    await pump(t, signedIn: false);
+    final c = ProviderScope.containerOf(
+      t.element(find.byType(ProductDetailScreen)),
+    );
+    final recent = await c.read(recentlyViewedProvider.future);
+    expect(recent.map((p) => p.id), [7]);
+    expect(recent.single.name, 'Kulaklık');
+    final saved = (await SharedPreferences.getInstance()).getString(
+      recentlyViewedKey,
+    );
+    expect(saved, contains('Kulaklık'));
   });
 }

@@ -8,15 +8,21 @@ class AppColors {
   // Corporate portal accent — matches web --corp-accent
   static const Color corpAccent = Color(0xFFD97706);
 
+  // Seller panel accent (Phase 4): amber-700 filled with white text in light,
+  // amber-500 filled with [sellerOnAccentDark] text in dark (AA contrast both).
+  static const Color sellerAccentLight = Color(0xFFB45309);
+  static const Color sellerAccentDark = Color(0xFFF59E0B);
+  static const Color sellerOnAccentDark = Color(0xFF16181D);
+
   // Light surfaces
   static const Color lightBackground = Color(0xFFF8FAFC);
   static const Color lightSurface = Color(0xFFFFFFFF);
   static const Color lightBorder = Color(0x14000000);
 
   // Dark surfaces
-  static const Color darkBackground = Color(0xFF0A0A0F);
-  static const Color darkSurface = Color(0xFF111118);
-  static const Color darkCard = Color(0xFF1A1A24);
+  static const Color darkBackground = Color(0xFF16181D);
+  static const Color darkSurface = Color(0xFF1F2229);
+  static const Color darkCard = Color(0xFF2E323B);
   static const Color darkBorder = Color(0x14FFFFFF);
 
   // Text — matches web tokens

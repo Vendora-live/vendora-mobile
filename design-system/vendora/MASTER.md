@@ -10,14 +10,14 @@
 | Token | Light | Dark | Use |
 |---|---|---|---|
 | primary | `#0F766E` | `#2DD4BF` | CTA, links, focus |
-| onPrimary | `#FFFFFF` | `#0F1115` | text on primary |
-| bg | `#F6F7F9` | `#0F1115` | screen background |
-| card | `#FFFFFF` | `#181B21` | cards, inputs, bars |
+| onPrimary | `#FFFFFF` | `#16181D` | text on primary |
+| bg | `#F6F7F9` | `#16181D` | screen background |
+| card | `#FFFFFF` | `#1F2229` | cards, inputs, bars |
 | soft | `#E3F4F1` | `#0F2E2B` | chips, selected, image placeholder |
 | softFg | `#115E59` | `#99F6E4` | text/icons on soft |
 | fg | `#14161B` | `#F3F4F6` | primary text |
 | muted | `#5D6270` | `#A3A8B4` | secondary text, empty stars |
-| line | `#ECEEF2` | `#262A32` | 1px borders, dividers |
+| line | `#ECEEF2` | `#2E323B` | 1px borders, dividers |
 | hot | `#C2410C` | `#FB923C` | cart badge, urgency |
 | ok | `#15803D` | `#4ADE80` | success |
 | error | `#DC2626` | `#F87171` | errors, destructive |
@@ -34,6 +34,8 @@ Category tiles (bg / fg), light then dark:
 | 4 | `#FCE7F3` / `#9D174D` | `#4A1430` / `#FBCFE8` |
 | 5 | `#E0F2FE` / `#075985` | `#0C3048` / `#BAE6FD` |
 | 6 | `#FEF9C3` / `#854D0E` | `#3F3510` / `#FEF08A` |
+
+Dark elevation steps (soft charcoal, subtle cool tint): bg `#16181D` < card / sheets / nav `#1F2229` < line `#2E323B`. Each step is lighter than the one below, so surfaces read as raised without pure-black harshness.
 
 All text/background pairs are tested >= 4.5:1 in both modes (`test/core/theme/vendora_tokens_test.dart`).
 

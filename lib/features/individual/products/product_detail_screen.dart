@@ -7,6 +7,7 @@ import '../../../core/models/product.dart';
 import '../../../core/theme/vendora_tokens.dart';
 import '../../../core/utils/category_images.dart';
 import '../../shared/providers/auth_provider.dart';
+import '../home/recently_viewed.dart';
 import '../../shared/providers/cart_provider.dart';
 import '../../shared/widgets/app_image.dart';
 import '../../shared/widgets/bottom_action_bar.dart';
@@ -39,6 +40,18 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
   int _quantity = 1;
   int _imageIndex = 0;
   bool _addingToCart = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // Record every successful load (also a cached one) as recently viewed.
+    ref.listenManual(productDetailProvider(widget.productId), (_, next) {
+      final product = next.valueOrNull;
+      if (product != null) {
+        ref.read(recentlyViewedProvider.notifier).record(product);
+      }
+    }, fireImmediately: true);
+  }
 
   Future<void> _addToCart(Product product) async {
     if (ref.read(authProvider) == null) {

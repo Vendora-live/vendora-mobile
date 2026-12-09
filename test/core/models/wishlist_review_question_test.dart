@@ -57,6 +57,41 @@ void main() {
     expect(r.createdAt, DateTime(2026, 12, 1, 10, 30));
   });
 
+  test('Review.fromJson maps productName, null when absent', () {
+    final r = Review.fromJson({
+      'id': 9,
+      'productId': 11,
+      'starRating': 4,
+      'productName': 'Headphones',
+    });
+    expect(r.productName, 'Headphones');
+    expect(
+      Review.fromJson({'id': 1, 'productId': 2, 'starRating': 5}).productName,
+      isNull,
+    );
+  });
+
+  test('ProductQuestion.fromJson maps customerName and createdAt', () {
+    final q = ProductQuestion.fromJson({
+      'id': 5,
+      'productId': 11,
+      'questionText': 'Works?',
+      'answered': false,
+      'customerName': 'F*** D***',
+      'createdAt': '2026-12-01T10:30:00',
+    });
+    expect(q.customerName, 'F*** D***');
+    expect(q.createdAt, DateTime(2026, 12, 1, 10, 30));
+    final bare = ProductQuestion.fromJson({
+      'id': 6,
+      'productId': 11,
+      'questionText': 'x',
+      'answered': false,
+    });
+    expect(bare.customerName, isNull);
+    expect(bare.createdAt, isNull);
+  });
+
   test('Review without comment or date', () {
     final r = Review.fromJson({'id': 1, 'productId': 2, 'starRating': 5});
     expect(r.commentText, isNull);
