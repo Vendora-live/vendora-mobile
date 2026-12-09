@@ -55,5 +55,6 @@ features/shared      providers (auth, cart), widgets (login_prompt)
 - Test code must not read files outside the repo (`../plans/...`): it breaks in worktrees and CI.
 - Verify / reset mails link to the web app (`<frontend>/verify-email?token=`, `/reset-password?token=`); App Links on `vendora.live` open them in the app once `assetlinks.json` is served (Phase 6). Locally the link is `localhost:4200`, which the emulator can't reach: click it in Mailpit on the PC, or test the app screen with `adb shell am start -a android.intent.action.VIEW -d "https://vendora.live/verify-email?token=<t>" com.vendora.mobile`.
 - Providers for server state that others change (order detail: the seller ships/delivers) must be `autoDispose`, or a revisit shows the cached status and hides status-gated actions (review/refund).
+- Recently viewed (home rail) is device-local like the web: `recentlyViewedProvider` (shared_preferences, max 10, newest first) records from `ProductDetailScreen.initState`; each home rail needs its own `heroScope`.
 - Seller panel (`/seller/...`, CORPORATE only): orange accent via `sellerTheme()` in `lib/core/theme/seller_theme.dart`, applied by `SellerShell`; all calls in `SellerService`; strings under `seller.*`.
 - `.env*` files are gitignored and hold `BASE_URL` / `STRIPE_KEY` — never print or commit them.

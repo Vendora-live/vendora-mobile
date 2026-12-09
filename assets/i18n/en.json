@@ -232,7 +232,8 @@
     "promo3Title": "Pay securely",
     "promo3Subtitle": "Card payments are protected by Stripe",
     "featured": "Featured",
-    "stores": "Stores"
+    "stores": "Stores",
+    "recent": "Recently viewed"
   },
   "nav": {
     "explore": "Explore",

@@ -21,11 +21,13 @@ import '../products/products_controller.dart';
 import '../stores/store_widgets.dart';
 import '../stores/stores_controller.dart';
 import 'category_icons.dart';
+import 'recently_viewed.dart';
 
 const _railCount = 8;
 const _storeRailCount = 8;
 const _gridScope = 'home-grid';
 const _railScope = 'home-rail';
+const _recentScope = 'home-recent';
 
 /// Explore home: search, categories, promo, "new" rail and "for you" grid.
 class HomeScreen extends ConsumerStatefulWidget {
@@ -154,6 +156,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ),
           SliverToBoxAdapter(child: _Rail(products: s?.products)),
           const SliverToBoxAdapter(child: _StoresSection()),
+          const SliverToBoxAdapter(child: _RecentlyViewedSection()),
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(
               VendoraTokens.screenPadding,
@@ -362,14 +365,22 @@ class _CategoryRow extends StatelessWidget {
 }
 
 class _Rail extends StatelessWidget {
-  const _Rail({required this.products});
+  const _Rail({
+    required this.products,
+    this.heroScope = _railScope,
+    this.limit = _railCount,
+  });
 
   final List<Product>? products;
+
+  /// Distinct per rail, so a product shown in two rails has unique heroes.
+  final String heroScope;
+  final int limit;
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    final list = products?.take(_railCount).toList();
+    final list = products?.take(limit).toList();
     return SizedBox(
       // Image + 2-line name + "★ 4.5 (6)" row + price.
       height: t.railCardImage + 100,
@@ -385,14 +396,46 @@ class _Rail extends StatelessWidget {
             ? const Skeleton(shape: SkeletonShape.railCard)
             : staggerFirst(
                 index: i,
-                id: 'rail-${list[i].id}',
+                id: '$heroScope-${list[i].id}',
                 child: ProductTile(
                   product: list[i],
                   variant: ProductCardVariant.rail,
-                  heroScope: _railScope,
+                  heroScope: heroScope,
                 ),
               ),
       ),
+    );
+  }
+}
+
+/// "Recently viewed" rail (device-local, newest first, see
+/// [recentlyViewedProvider]). Hidden until something was viewed.
+class _RecentlyViewedSection extends ConsumerWidget {
+  const _RecentlyViewedSection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final products = ref.watch(recentlyViewedProvider).valueOrNull;
+    if (products == null || products.isEmpty) return const SizedBox.shrink();
+    return Column(
+      key: const Key('home.recent'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            VendoraTokens.screenPadding,
+            VendoraTokens.s20,
+            VendoraTokens.screenPadding,
+            VendoraTokens.s8,
+          ),
+          child: SectionHeader(title: 'home.recent'.tr()),
+        ),
+        _Rail(
+          products: products,
+          heroScope: _recentScope,
+          limit: recentlyViewedMax,
+        ),
+      ],
     );
   }
 }
