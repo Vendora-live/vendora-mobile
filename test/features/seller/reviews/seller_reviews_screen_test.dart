@@ -21,8 +21,9 @@ class MockSellerService extends Mock implements SellerService {}
 
 class MockStoreService extends Mock implements StoreService {}
 
-Review _r(int id) => Review(
+Review _r(int id, {String? productName}) => Review(
   id: id,
+  productName: productName,
   productId: 9,
   reviewerName: 'R*** $id',
   starRating: 4,
@@ -113,6 +114,19 @@ void main() {
     expect(find.text('R*** 1'), findsOneWidget);
     expect(find.text('Store comment 1'), findsNothing);
     expect(find.textContaining('seller.reviews.avgProduct'), findsOneWidget);
+  });
+
+  testWidgets('product reviews show the product name when present', (t) async {
+    when(
+      () => seller.getProductReviews(
+        7,
+        page: any(named: 'page'),
+        size: any(named: 'size'),
+      ),
+    ).thenAnswer((_) async => _page([_r(1, productName: 'Desk Lamp'), _r(2)]));
+    await pump(t);
+    expect(find.text('Desk Lamp'), findsOneWidget);
+    expect(find.text('Product comment 2'), findsOneWidget);
   });
 
   testWidgets('store tab lists store reviews with the score header', (t) async {

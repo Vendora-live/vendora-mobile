@@ -8,6 +8,7 @@ import '../../../core/theme/vendora_tokens.dart';
 import '../../shared/providers/auth_provider.dart';
 import '../../shared/widgets/app_button.dart';
 import '../../shared/widgets/price_text.dart';
+import '../common/seller_meta.dart';
 import 'refund_status_chip.dart';
 import 'sheet_parts.dart';
 
@@ -73,6 +74,19 @@ class _RefundDetailBody extends StatelessWidget {
           ],
         ),
         const SizedBox(height: VendoraTokens.s12),
+        if (refund.customerName?.trim().isNotEmpty ?? false)
+          _Kv(
+            label: 'seller.common.customer'.tr(),
+            value: Text(refund.customerName!.trim(), style: _valueStyle(tt, t)),
+          ),
+        if (refund.createdAt != null)
+          _Kv(
+            label: 'seller.common.date'.tr(),
+            value: Text(
+              sellerDate(context, refund.createdAt!),
+              style: _valueStyle(tt, t),
+            ),
+          ),
         _Kv(
           label: 'seller.common.product'.tr(),
           value: Text(refund.productName, style: _valueStyle(tt, t)),

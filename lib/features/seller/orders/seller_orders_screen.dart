@@ -303,6 +303,18 @@ class _OrderCard extends StatelessWidget {
                     StatusBadge(status: order.status),
                   ],
                 ),
+                if (order.customerName?.trim().isNotEmpty ?? false) ...[
+                  const SizedBox(height: VendoraTokens.s4),
+                  Text(
+                    order.customerName!.trim(),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: tt.bodyMedium!.copyWith(
+                      color: t.fg,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
                 const SizedBox(height: VendoraTokens.s4),
                 Text(
                   sellerItemCount(order.allItems.length),

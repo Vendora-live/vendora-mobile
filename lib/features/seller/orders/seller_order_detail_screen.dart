@@ -218,6 +218,22 @@ class _StatusCard extends StatelessWidget {
               ),
             ],
           ),
+          if (order.customerName?.trim().isNotEmpty ?? false) ...[
+            const SizedBox(height: VendoraTokens.s8),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'seller.common.customer'.tr(),
+                  style: tt.bodyMedium!.copyWith(color: t.muted),
+                ),
+                Text(
+                  order.customerName!.trim(),
+                  style: tt.bodyMedium!.copyWith(color: t.fg),
+                ),
+              ],
+            ),
+          ],
         ],
       ),
     );

@@ -73,9 +73,18 @@ void main() {
     });
 
     test('parses fullAddress, null when absent', () {
-      expect(Order.fromJson(_backendOrder()).fullAddress, 'Main St 1, Istanbul');
+      expect(
+        Order.fromJson(_backendOrder()).fullAddress,
+        'Main St 1, Istanbul',
+      );
       final json = _backendOrder()..remove('fullAddress');
       expect(Order.fromJson(json).fullAddress, isNull);
+    });
+
+    test('parses customerName, null when absent', () {
+      final json = _backendOrder()..['customerName'] = 'F*** D***';
+      expect(Order.fromJson(json).customerName, 'F*** D***');
+      expect(Order.fromJson(_backendOrder()).customerName, isNull);
     });
 
     test('uses backend orderDate for the order date', () {
@@ -187,13 +196,7 @@ void main() {
     });
 
     Order delivered(String? at, {OrderStatus s = OrderStatus.DELIVERED}) =>
-        Order(
-          id: 1,
-          status: s,
-          grandTotal: 1,
-          createdAt: '',
-          deliveredAt: at,
-        );
+        Order(id: 1, status: s, grandTotal: 1, createdAt: '', deliveredAt: at);
     final now = DateTime(2026, 12, 6, 12);
 
     test('open for a DELIVERED order inside 7 days; reports days left', () {
@@ -212,8 +215,10 @@ void main() {
 
     test('closed when not DELIVERED or deliveredAt is missing', () {
       expect(
-        delivered('2026-12-05T12:00:00', s: OrderStatus.SHIPPED)
-            .refundDaysLeft(now),
+        delivered(
+          '2026-12-05T12:00:00',
+          s: OrderStatus.SHIPPED,
+        ).refundDaysLeft(now),
         isNull,
       );
       expect(delivered(null).refundDaysLeft(now), isNull);

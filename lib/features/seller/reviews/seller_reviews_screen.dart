@@ -52,6 +52,7 @@ class _SellerReviewsScreenState extends ConsumerState<SellerReviewsScreen> {
                       stars: r.starRating.toDouble(),
                       comment: r.commentText,
                       date: r.createdAt,
+                      productName: r.productName,
                     ),
                 ],
                 nextPage: s.nextPage,
@@ -146,6 +147,7 @@ class _Row {
     required this.stars,
     this.comment,
     this.date,
+    this.productName,
   });
 
   final String id;
@@ -153,6 +155,7 @@ class _Row {
   final double stars;
   final String? comment;
   final DateTime? date;
+  final String? productName;
 }
 
 class _Tab extends StatelessWidget {
@@ -305,6 +308,15 @@ class _ReviewCard extends StatelessWidget {
                 Text(date, style: tt.bodySmall!.copyWith(color: t.muted)),
             ],
           ),
+          if (row.productName?.trim().isNotEmpty ?? false) ...[
+            const SizedBox(height: VendoraTokens.s6),
+            Text(
+              row.productName!.trim(),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: tt.titleSmall!.copyWith(color: t.fg),
+            ),
+          ],
           const SizedBox(height: VendoraTokens.s6),
           Text(
             row.name,

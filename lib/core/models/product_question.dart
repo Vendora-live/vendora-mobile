@@ -8,6 +8,10 @@ class ProductQuestion {
   final DateTime? answeredAt;
   final bool answered;
 
+  /// Masked asker name from the backend; null when absent.
+  final String? customerName;
+  final DateTime? createdAt;
+
   const ProductQuestion({
     required this.id,
     required this.productId,
@@ -16,6 +20,8 @@ class ProductQuestion {
     this.answerText,
     this.answeredAt,
     required this.answered,
+    this.customerName,
+    this.createdAt,
   });
 
   factory ProductQuestion.fromJson(Map<String, dynamic> json) =>
@@ -27,5 +33,7 @@ class ProductQuestion {
         answerText: json['answerText'],
         answeredAt: DateTime.tryParse('${json['answeredAt'] ?? ''}'),
         answered: json['answered'] == true,
+        customerName: json['customerName']?.toString(),
+        createdAt: DateTime.tryParse('${json['createdAt'] ?? ''}'),
       );
 }

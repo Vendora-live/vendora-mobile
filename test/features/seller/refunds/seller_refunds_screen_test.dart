@@ -23,6 +23,8 @@ RefundRequest _r(
   int id, {
   RefundStatus status = RefundStatus.PENDING,
   String? rejection,
+  String? customer,
+  DateTime? at,
 }) => RefundRequest(
   id: id,
   orderItemId: id * 10,
@@ -33,6 +35,8 @@ RefundRequest _r(
   status: status,
   rejectionReason: rejection,
   refundAmount: 120,
+  customerName: customer,
+  createdAt: at,
 );
 
 PageableResponse<RefundRequest> _page(List<RefundRequest> items) =>
@@ -118,6 +122,31 @@ void main() {
     final y1 = t.getTopLeft(find.byKey(const Key('refund-card-1'))).dy;
     expect(y2, lessThan(y3));
     expect(y3, lessThan(y1));
+  });
+
+  testWidgets('card and detail show customer and date when present', (t) async {
+    stubList(
+      () async =>
+          _page([_r(1, customer: 'F*** D***', at: DateTime(2026, 12, 1))]),
+    );
+    await pump(t);
+    expect(find.textContaining('F*** D***'), findsOneWidget);
+    expect(find.textContaining('Dec 1, 2026'), findsOneWidget);
+    await openDetail(t, 1);
+    expect(find.text('F*** D***'), findsOneWidget);
+    expect(find.text('Dec 1, 2026'), findsOneWidget);
+  });
+
+  testWidgets('card and detail render without customer or date', (t) async {
+    stubList(() async => _page([_r(1)]));
+    await pump(t);
+    expect(find.byKey(const Key('refund-card-1')), findsOneWidget);
+    expect(find.textContaining('F*** D***'), findsNothing);
+    expect(find.textContaining('Dec 1, 2026'), findsNothing);
+    await openDetail(t, 1);
+    expect(find.byKey(const Key('sheet.refundDetail')), findsOneWidget);
+    expect(find.text('seller.common.customer'), findsNothing);
+    expect(find.text('seller.common.date'), findsNothing);
   });
 
   testWidgets('network error shows retry which reloads', (t) async {

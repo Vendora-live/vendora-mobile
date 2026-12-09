@@ -9,6 +9,7 @@ import '../../shared/widgets/pressable.dart';
 import '../../shared/widgets/price_text.dart';
 import '../../shared/widgets/skeleton.dart';
 import '../../shared/widgets/staggered_entrance.dart';
+import '../common/seller_meta.dart';
 import 'refund_sheets.dart';
 import 'refund_status_chip.dart';
 import 'seller_refunds_provider.dart';
@@ -193,6 +194,11 @@ class _RefundCard extends StatelessWidget {
     final tt = Theme.of(context).textTheme;
     final orderId = refund.subOrderId ?? refund.masterOrderId;
     final rejection = refund.rejectionReason;
+    final meta = sellerMetaLine(
+      context,
+      customer: refund.customerName,
+      date: refund.createdAt,
+    );
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(t.radiusCard),
     );
@@ -240,6 +246,13 @@ class _RefundCard extends StatelessWidget {
                       color: t.fg,
                       fontWeight: FontWeight.w700,
                     ),
+                  ),
+                if (meta != null)
+                  Text(
+                    meta,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: tt.bodySmall!.copyWith(color: t.muted),
                   ),
                 if (refund.reason.isNotEmpty)
                   Text(

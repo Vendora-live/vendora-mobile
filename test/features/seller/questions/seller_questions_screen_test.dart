@@ -19,14 +19,17 @@ import '../../../support/signed_in.dart';
 
 class MockSellerService extends Mock implements SellerService {}
 
-ProductQuestion _q(int id, {String? answer}) => ProductQuestion(
-  id: id,
-  productId: 9,
-  productName: 'Product $id',
-  questionText: 'Question $id?',
-  answerText: answer,
-  answered: answer != null,
-);
+ProductQuestion _q(int id, {String? answer, String? customer, DateTime? at}) =>
+    ProductQuestion(
+      id: id,
+      productId: 9,
+      productName: 'Product $id',
+      questionText: 'Question $id?',
+      answerText: answer,
+      answered: answer != null,
+      customerName: customer,
+      createdAt: at,
+    );
 
 PageableResponse<ProductQuestion> _page(List<ProductQuestion> items) =>
     PageableResponse(
@@ -119,6 +122,25 @@ void main() {
     expect(find.byKey(const Key('question-card-3')), findsOneWidget);
     expect(find.text('Yes'), findsOneWidget);
     expect(find.byKey(const Key('question-card-1')), findsNothing);
+  });
+
+  testWidgets('card shows customer and date when present', (t) async {
+    stubLists(
+      open: () async =>
+          _page([_q(1, customer: 'F*** D***', at: DateTime(2026, 12, 1))]),
+      all: () async => _page([]),
+    );
+    await pump(t);
+    expect(find.textContaining('F*** D***'), findsOneWidget);
+    expect(find.textContaining('Dec 1, 2026'), findsOneWidget);
+  });
+
+  testWidgets('card renders without customer or date', (t) async {
+    stubLists(open: () async => _page([_q(1)]), all: () async => _page([]));
+    await pump(t);
+    expect(find.byKey(const Key('question-card-1')), findsOneWidget);
+    expect(find.text('Question 1?'), findsOneWidget);
+    expect(find.textContaining('Dec 1, 2026'), findsNothing);
   });
 
   testWidgets('initialTab 1 opens the answered tab', (t) async {

@@ -26,6 +26,9 @@ class Order {
   final String? deliveredAt;
   final int? storeId;
   final String? storeName;
+
+  /// Masked buyer name from the backend (`F*** D***`); null when absent.
+  final String? customerName;
   final String? fullAddress;
   final List<OrderItem> items;
   final List<Order> subOrders;
@@ -38,6 +41,7 @@ class Order {
     this.deliveredAt,
     this.storeId,
     this.storeName,
+    this.customerName,
     this.fullAddress,
     this.items = const [],
     this.subOrders = const [],
@@ -68,6 +72,7 @@ class Order {
     deliveredAt: json['deliveredAt']?.toString(),
     storeId: (json['storeId'] as num?)?.toInt(),
     storeName: json['storeName']?.toString(),
+    customerName: json['customerName']?.toString(),
     fullAddress: json['fullAddress']?.toString(),
     items: (json['items'] as List? ?? [])
         .map((e) => OrderItem.fromJson(e as Map<String, dynamic>))

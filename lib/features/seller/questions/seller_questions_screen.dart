@@ -9,6 +9,7 @@ import '../../shared/widgets/error_retry_view.dart';
 import '../../shared/widgets/pressable.dart';
 import '../../shared/widgets/skeleton.dart';
 import '../../shared/widgets/staggered_entrance.dart';
+import '../common/seller_meta.dart';
 import '../refunds/sheet_parts.dart';
 import 'answer_question_sheet.dart';
 import 'segmented_tabs.dart';
@@ -184,6 +185,11 @@ class _QuestionCard extends StatelessWidget {
     final t = context.tokens;
     final tt = Theme.of(context).textTheme;
     final answer = question.answerText;
+    final meta = sellerMetaLine(
+      context,
+      customer: question.customerName,
+      date: question.createdAt,
+    );
     final card = Material(
       key: Key('question-card-${question.id}'),
       color: t.card,
@@ -219,6 +225,15 @@ class _QuestionCard extends StatelessWidget {
                     ),
                 ],
               ),
+              if (meta != null) ...[
+                const SizedBox(height: VendoraTokens.s4),
+                Text(
+                  meta,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: tt.bodySmall!.copyWith(color: t.muted),
+                ),
+              ],
               const SizedBox(height: VendoraTokens.s8),
               Text(
                 question.questionText,

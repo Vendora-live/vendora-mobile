@@ -24,6 +24,10 @@ class RefundRequest {
   final String? rejectionReason;
   final double refundAmount;
 
+  /// Masked buyer name from the backend; null when absent.
+  final String? customerName;
+  final DateTime? createdAt;
+
   const RefundRequest({
     required this.id,
     required this.orderItemId,
@@ -35,6 +39,8 @@ class RefundRequest {
     required this.status,
     this.rejectionReason,
     required this.refundAmount,
+    this.customerName,
+    this.createdAt,
   });
 
   factory RefundRequest.fromJson(Map<String, dynamic> json) => RefundRequest(
@@ -48,5 +54,7 @@ class RefundRequest {
     status: RefundStatus.fromString(json['status']?.toString()),
     rejectionReason: json['rejectionReason']?.toString(),
     refundAmount: (json['refundAmount'] as num? ?? 0).toDouble(),
+    customerName: json['customerName']?.toString(),
+    createdAt: DateTime.tryParse('${json['createdAt'] ?? ''}'),
   );
 }

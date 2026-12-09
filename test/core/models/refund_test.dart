@@ -38,6 +38,24 @@ void main() {
     expect(r.refundAmount, 0);
   });
 
+  test('RefundRequest.fromJson maps customerName and createdAt', () {
+    final r = RefundRequest.fromJson({
+      'id': 5,
+      'orderItemId': 11,
+      'status': 'PENDING',
+      'customerName': 'F*** D***',
+      'createdAt': '2026-12-01T10:30:00',
+    });
+    expect(r.customerName, 'F*** D***');
+    expect(r.createdAt, DateTime(2026, 12, 1, 10, 30));
+    final bare = RefundRequest.fromJson({
+      'orderItemId': 2,
+      'status': 'PENDING',
+    });
+    expect(bare.customerName, isNull);
+    expect(bare.createdAt, isNull);
+  });
+
   test('every backend status parses; unknown falls back to PENDING', () {
     for (final s in ['PENDING', 'APPROVED', 'REJECTED', 'REFUNDED', 'FAILED']) {
       expect(RefundStatus.fromString(s).name, s);

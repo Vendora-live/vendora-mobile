@@ -25,25 +25,30 @@ class MockSellerService extends Mock implements SellerService {}
 
 class MockShipmentService extends Mock implements ShipmentService {}
 
-Order _order(int id, OrderStatus status, {String? address = 'Main St 1'}) =>
-    Order(
-      id: id,
-      status: status,
-      grandTotal: 100.0 + id,
-      createdAt: '2026-01-02T09:00:00',
-      storeId: 7,
-      storeName: 'Acme',
-      fullAddress: address,
-      items: [
-        OrderItem(
-          id: id * 10,
-          productId: 1,
-          productName: 'Lamp $id',
-          price: 50,
-          quantity: 2,
-        ),
-      ],
-    );
+Order _order(
+  int id,
+  OrderStatus status, {
+  String? address = 'Main St 1',
+  String? customer,
+}) => Order(
+  id: id,
+  customerName: customer,
+  status: status,
+  grandTotal: 100.0 + id,
+  createdAt: '2026-01-02T09:00:00',
+  storeId: 7,
+  storeName: 'Acme',
+  fullAddress: address,
+  items: [
+    OrderItem(
+      id: id * 10,
+      productId: 1,
+      productName: 'Lamp $id',
+      price: 50,
+      quantity: 2,
+    ),
+  ],
+);
 
 PageableResponse<Order> _page(List<Order> orders, {int totalPages = 1}) =>
     PageableResponse(
@@ -176,6 +181,18 @@ void main() {
       expect(card(4), findsOneWidget);
     });
 
+    testWidgets('card shows the customer name when present', (t) async {
+      when(() => seller.getStoreOrders(7, page: 0, size: 20)).thenAnswer(
+        (_) async => _page([
+          _order(1, OrderStatus.PAID, customer: 'F*** D***'),
+          _order(3, OrderStatus.PAID),
+        ]),
+      );
+      await pump(t);
+      expect(find.text('F*** D***'), findsOneWidget);
+      expect(card(3), findsOneWidget);
+    });
+
     testWidgets('tapping a card opens its detail', (t) async {
       await pump(t);
       await t.tap(card(1));
@@ -240,6 +257,26 @@ void main() {
       expect(find.text('Lamp 1'), findsOneWidget);
       expect(find.text('Main St 1'), findsOneWidget);
       expect(find.text('seller.orders.shipTo'), findsOneWidget);
+    });
+
+    testWidgets('detail shows the customer when present', (t) async {
+      await pump(
+        t,
+        initial: '/seller/orders/1',
+        extra: _order(1, OrderStatus.PAID, customer: 'F*** D***'),
+      );
+      expect(find.text('F*** D***'), findsOneWidget);
+      expect(find.text('seller.common.customer'), findsOneWidget);
+    });
+
+    testWidgets('detail without customer shows no customer row', (t) async {
+      await pump(
+        t,
+        initial: '/seller/orders/1',
+        extra: _order(1, OrderStatus.PAID),
+      );
+      expect(find.text('seller.common.customer'), findsNothing);
+      expect(find.text('seller.orders.items'), findsOneWidget);
     });
 
     testWidgets('without initial it finds the order in the list', (t) async {

@@ -8,6 +8,9 @@ class Review {
   final String? commentText;
   final DateTime? createdAt;
 
+  /// Reviewed product's name (seller product reviews); null when absent.
+  final String? productName;
+
   const Review({
     required this.id,
     required this.productId,
@@ -16,6 +19,7 @@ class Review {
     required this.starRating,
     this.commentText,
     this.createdAt,
+    this.productName,
   });
 
   factory Review.fromJson(Map<String, dynamic> json) => Review(
@@ -26,5 +30,6 @@ class Review {
     starRating: (json['starRating'] as num?)?.toInt() ?? 0,
     commentText: json['commentText'],
     createdAt: DateTime.tryParse('${json['createdAt'] ?? ''}'),
+    productName: json['productName']?.toString(),
   );
 }
