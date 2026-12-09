@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vendora_mobile/core/theme/app_colors.dart';
 import 'package:vendora_mobile/core/theme/app_theme.dart';
+import 'package:vendora_mobile/core/theme/seller_theme.dart';
 import 'package:vendora_mobile/core/theme/vendora_tokens.dart';
 
 import 'contrast.dart';
@@ -58,7 +60,7 @@ void main() {
   test('spec values (v2 teal)', () {
     final l = VendoraTokens.light, d = VendoraTokens.dark;
     expect(l.bg, const Color(0xFFF6F7F9));
-    expect(d.bg, const Color(0xFF0F1115));
+    expect(d.bg, const Color(0xFF16181D));
     expect(l.primary, const Color(0xFF0F766E));
     expect(d.primary, const Color(0xFF2DD4BF));
     expect(l.soft, const Color(0xFFE3F4F1));
@@ -68,8 +70,8 @@ void main() {
     expect(l.fg, const Color(0xFF14161B));
     expect(l.muted, const Color(0xFF5D6270));
     expect(l.line, const Color(0xFFECEEF2));
-    expect(d.card, const Color(0xFF181B21));
-    expect(d.onPrimary, const Color(0xFF0F1115));
+    expect(d.card, const Color(0xFF1F2229));
+    expect(d.onPrimary, const Color(0xFF16181D));
     expect(l.space, [4, 6, 8, 10, 12, 16, 20, 24, 32]);
     expect(l.radiusCard, 22);
     expect(l.radiusImage, 17);
@@ -93,6 +95,39 @@ void main() {
     expect(l.cardShadow.first.offset, const Offset(0, 4));
     expect(l.floatingShadow.first.blurRadius, 30);
     expect(l.floatingShadow.first.offset, const Offset(0, 10));
+  });
+
+  test('dark neutrals: soft charcoal, bg < card < line (elevation steps)', () {
+    final d = VendoraTokens.dark;
+    expect(d.line, const Color(0xFF2E323B));
+    expect(d.onHot, const Color(0xFF16181D));
+    expect(luminance(d.bg), lessThan(luminance(d.card)));
+    expect(luminance(d.card), lessThan(luminance(d.line)));
+    // Not pure-black harsh: background lifted above #121212-ish floor.
+    expect(luminance(d.bg), greaterThan(luminance(const Color(0xFF121212))));
+    // Dividers stay visible against cards.
+    expect(contrastRatio(d.line, d.card), greaterThanOrEqualTo(1.15));
+    // Cards separate from the page.
+    expect(contrastRatio(d.card, d.bg), greaterThanOrEqualTo(1.1));
+  });
+
+  test('dark: seller accent pairs stay readable on the lifted card', () {
+    final t = sellerTheme(AppTheme.dark).extension<VendoraTokens>()!;
+    final d = VendoraTokens.dark;
+    expect(AppColors.sellerOnAccentDark, d.bg);
+    expect(
+      contrastRatio(AppColors.sellerAccentDark, d.card),
+      greaterThanOrEqualTo(4.5),
+    );
+    expect(
+      contrastRatio(AppColors.sellerAccentDark, d.bg),
+      greaterThanOrEqualTo(4.5),
+    );
+    expect(contrastRatio(t.onPrimary, t.primary), greaterThanOrEqualTo(4.5));
+    expect(contrastRatio(t.softFg, t.soft), greaterThanOrEqualTo(4.5));
+    expect(contrastRatio(d.onHot, d.hot), greaterThanOrEqualTo(4.5));
+    expect(contrastRatio(d.fg, d.line), greaterThanOrEqualTo(4.5));
+    expect(contrastRatio(d.muted, d.line), greaterThanOrEqualTo(4.5));
   });
 
   test('phase 3 tokens: rating star + favorite heart', () {

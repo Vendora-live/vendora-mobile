@@ -45,6 +45,24 @@ class _SellerOrderDetailScreenState
   /// refetched).
   Shipment? _handed;
 
+  /// After a pull-to-refresh the provider (carrier's latest) wins over
+  /// [_handed].
+  bool _refreshed = false;
+
+  Future<void> _refresh() async {
+    setState(() => _refreshed = true);
+    ref.invalidate(sellerOrdersProvider);
+    ref.invalidate(shipmentByOrderProvider(widget.subOrderId));
+    try {
+      await Future.wait([
+        ref.read(sellerOrdersProvider.future),
+        ref.read(shipmentByOrderProvider(widget.subOrderId).future),
+      ]);
+    } catch (_) {
+      // The card shows its own retry.
+    }
+  }
+
   Future<void> _openHandSheet(Order order) async {
     final shipment = await showModalBottomSheet<Shipment>(
       context: context,
@@ -90,7 +108,17 @@ class _SellerOrderDetailScreenState
         );
       }
     }
+    // After a pull-to-refresh the reloaded list is fresher than `initial`.
+    final refreshed = _refreshed
+        ? ref
+              .watch(sellerOrdersProvider)
+              .valueOrNull
+              ?.items
+              .where((o) => o.id == id)
+              .firstOrNull
+        : null;
     final order =
+        refreshed ??
         widget.initial ??
         fromList!.requireValue.items.where((o) => o.id == id).firstOrNull;
     if (order == null) {
@@ -102,34 +130,45 @@ class _SellerOrderDetailScreenState
       );
     }
 
-    final status = _handed != null ? OrderStatus.SHIPPED : order.status;
+    // `_handed` only bridges a stale PAID order; a fresher status wins.
+    final status = _handed != null && order.status == OrderStatus.PAID
+        ? OrderStatus.SHIPPED
+        : order.status;
     return Scaffold(
       appBar: AppBar(title: Text(title)),
       body: StaggerScope(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(
-            VendoraTokens.screenPadding,
-            VendoraTokens.s8,
-            VendoraTokens.screenPadding,
-            VendoraTokens.s24,
+        child: RefreshIndicator(
+          onRefresh: _refresh,
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(
+              VendoraTokens.screenPadding,
+              VendoraTokens.s8,
+              VendoraTokens.screenPadding,
+              VendoraTokens.s24,
+            ),
+            children: [
+              _stagger(0, _StatusCard(order: order, status: status)),
+              const SizedBox(height: VendoraTokens.s16),
+              _stagger(1, _ItemsCard(order: order)),
+              if (order.fullAddress?.trim().isNotEmpty ?? false) ...[
+                const SizedBox(height: VendoraTokens.s16),
+                _stagger(2, _AddressCard(address: order.fullAddress!.trim())),
+              ],
+              if (status == OrderStatus.SHIPPED ||
+                  status == OrderStatus.DELIVERED) ...[
+                const SizedBox(height: VendoraTokens.s16),
+                _stagger(
+                  3,
+                  _TrackingCard(
+                    order: order,
+                    status: status,
+                    handed: _refreshed ? null : _handed,
+                  ),
+                ),
+              ],
+            ],
           ),
-          children: [
-            _stagger(0, _StatusCard(order: order, status: status)),
-            const SizedBox(height: VendoraTokens.s16),
-            _stagger(1, _ItemsCard(order: order)),
-            if (order.fullAddress?.trim().isNotEmpty ?? false) ...[
-              const SizedBox(height: VendoraTokens.s16),
-              _stagger(2, _AddressCard(address: order.fullAddress!.trim())),
-            ],
-            if (status == OrderStatus.SHIPPED ||
-                status == OrderStatus.DELIVERED) ...[
-              const SizedBox(height: VendoraTokens.s16),
-              _stagger(
-                3,
-                _TrackingCard(order: order, status: status, handed: _handed),
-              ),
-            ],
-          ],
         ),
       ),
       bottomNavigationBar: status == OrderStatus.PAID
@@ -407,9 +446,9 @@ class _TrackingCard extends ConsumerWidget {
           const SizedBox(height: VendoraTokens.s16),
           _Timeline(
             placed: formatOrderDate(context, order.createdAt),
-            delivered:
-                status == OrderStatus.DELIVERED ||
-                shipment.valueOrNull?.status == ShipmentStatus.DELIVERED,
+            shipment:
+                shipment.valueOrNull?.status ?? ShipmentStatus.LABEL_CREATED,
+            orderDelivered: status == OrderStatus.DELIVERED,
           ),
         ],
       ),
@@ -417,48 +456,91 @@ class _TrackingCard extends ConsumerWidget {
   }
 }
 
+enum _StepState { done, now, todo }
+
+typedef _Step = ({
+  String id,
+  String title,
+  String subtitle,
+  _StepState state,
+  bool failure,
+});
+
+/// Seller view of the carrier flow: placed, handed, in transit, out for
+/// delivery, delivered. A delivered order/shipment completes every step;
+/// RETURNED / CANCELLED replace the remaining steps with that status.
 class _Timeline extends StatelessWidget {
-  const _Timeline({required this.placed, required this.delivered});
+  const _Timeline({
+    required this.placed,
+    required this.shipment,
+    required this.orderDelivered,
+  });
 
   final String placed;
-  final bool delivered;
+  final ShipmentStatus shipment;
+  final bool orderDelivered;
+
+  List<_Step> _steps() {
+    final carrier = 'seller.ship.tlCarrier'.tr();
+    _Step step(String id, String title, String subtitle, _StepState state) => (
+      id: id,
+      title: title,
+      subtitle: subtitle,
+      state: state,
+      failure: false,
+    );
+    final handed = (
+      'ship',
+      'seller.ship.tlShip'.tr(),
+      'seller.ship.carrierName'.tr(),
+    );
+    if (!orderDelivered && shipment.isTerminalFailure) {
+      return [
+        step('placed', 'seller.ship.tlPlaced'.tr(), placed, _StepState.done),
+        step('ship', handed.$2, handed.$3, _StepState.done),
+        (
+          id: shipment.name,
+          title: 'tracking.status.${shipment.name}'.tr(),
+          subtitle: carrier,
+          state: _StepState.now,
+          failure: true,
+        ),
+      ];
+    }
+    // Position of the "now" step: 0 handed, 1 in transit, 2 out, 3 delivered.
+    final current = orderDelivered
+        ? 3
+        : switch (shipment) {
+            ShipmentStatus.IN_TRANSIT => 1,
+            ShipmentStatus.OUT_FOR_DELIVERY => 2,
+            ShipmentStatus.DELIVERED => 3,
+            _ => 0,
+          };
+    final done = orderDelivered || shipment == ShipmentStatus.DELIVERED;
+    _StepState at(int i) => done || i < current
+        ? _StepState.done
+        : i == current
+        ? _StepState.now
+        : _StepState.todo;
+    return [
+      step('placed', 'seller.ship.tlPlaced'.tr(), placed, _StepState.done),
+      step(handed.$1, handed.$2, handed.$3, at(0)),
+      step('transit', 'seller.ship.tlTransit'.tr(), carrier, at(1)),
+      step('out', 'tracking.status.OUT_FOR_DELIVERY'.tr(), carrier, at(2)),
+      step('delivered', 'seller.ship.tlDelivered'.tr(), carrier, at(3)),
+    ];
+  }
 
   @override
   Widget build(BuildContext context) {
-    final steps = [
-      ('seller.ship.tlPlaced'.tr(), placed, true, Icons.check_rounded),
-      (
-        'seller.ship.tlShip'.tr(),
-        'seller.ship.carrierName'.tr(),
-        true,
-        Icons.check_rounded,
-      ),
-      (
-        'seller.ship.tlTransit'.tr(),
-        'seller.ship.tlCarrier'.tr(),
-        delivered,
-        delivered ? Icons.check_rounded : Icons.local_shipping_outlined,
-      ),
-      (
-        'seller.ship.tlDelivered'.tr(),
-        'seller.ship.tlCarrier'.tr(),
-        delivered,
-        Icons.check_rounded,
-      ),
-    ];
+    final steps = _steps();
     return Semantics(
       container: true,
       label: 'seller.common.status'.tr(),
       child: Column(
         children: [
           for (var i = 0; i < steps.length; i++)
-            _TimelineStep(
-              title: steps[i].$1,
-              subtitle: steps[i].$2,
-              done: steps[i].$3,
-              icon: steps[i].$4,
-              last: i == steps.length - 1,
-            ),
+            _TimelineStep(step: steps[i], last: i == steps.length - 1),
         ],
       ),
     );
@@ -466,18 +548,9 @@ class _Timeline extends StatelessWidget {
 }
 
 class _TimelineStep extends StatelessWidget {
-  const _TimelineStep({
-    required this.title,
-    required this.subtitle,
-    required this.done,
-    required this.icon,
-    required this.last,
-  });
+  const _TimelineStep({required this.step, required this.last});
 
-  final String title;
-  final String subtitle;
-  final bool done;
-  final IconData icon;
+  final _Step step;
   final bool last;
 
   @override
@@ -487,7 +560,11 @@ class _TimelineStep extends StatelessWidget {
     final duration = reduceMotion(context)
         ? Duration.zero
         : VendoraTokens.durBase;
+    final done = step.state == _StepState.done;
+    final now = step.state == _StepState.now;
+    final accent = step.failure ? t.error : t.primary;
     return IntrinsicHeight(
+      key: Key('seller-step-${step.id}-${step.state.name}'),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -497,20 +574,40 @@ class _TimelineStep extends StatelessWidget {
                 duration: duration,
                 width: 24,
                 height: 24,
+                alignment: Alignment.center,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: done ? t.primary : t.card,
-                  border: Border.all(color: done ? t.primary : t.line),
-                ),
-                child: ExcludeSemantics(
-                  child: Icon(
-                    icon,
-                    size: 14,
-                    color: done ? t.onPrimary : t.muted,
+                  color: done
+                      ? accent
+                      : now
+                      ? (step.failure ? accent : t.soft)
+                      : t.card,
+                  border: Border.all(
+                    color: done || now ? accent : t.line,
+                    width: 2,
                   ),
                 ),
+                child: ExcludeSemantics(
+                  child: done
+                      ? Icon(Icons.check_rounded, size: 14, color: t.onPrimary)
+                      : step.failure
+                      ? Icon(Icons.close_rounded, size: 14, color: t.onPrimary)
+                      : now
+                      ? Container(
+                          width: 8,
+                          height: 8,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: accent,
+                          ),
+                        )
+                      : null,
+                ),
               ),
-              if (!last) Expanded(child: Container(width: 2, color: t.line)),
+              if (!last)
+                Expanded(
+                  child: Container(width: 2, color: done ? accent : t.line),
+                ),
             ],
           ),
           const SizedBox(width: VendoraTokens.s12),
@@ -521,13 +618,16 @@ class _TimelineStep extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    title,
+                    step.title,
                     style: tt.bodyMedium!.copyWith(
-                      color: done ? t.fg : t.muted,
-                      fontWeight: FontWeight.w700,
+                      color: step.state == _StepState.todo ? t.muted : t.fg,
+                      fontWeight: now ? FontWeight.w800 : FontWeight.w700,
                     ),
                   ),
-                  Text(subtitle, style: tt.bodySmall!.copyWith(color: t.muted)),
+                  Text(
+                    step.subtitle,
+                    style: tt.bodySmall!.copyWith(color: t.muted),
+                  ),
                 ],
               ),
             ),
