@@ -27,9 +27,10 @@
       "subtitle": "Enter the 6-digit code from your authenticator app",
       "verify": "Verify",
       "back": "Back to Login",
-      "invalidCode": "Please enter a valid 6-digit code",
+      "invalidCode": "Enter your 6-digit code or a recovery code",
       "title": "Two-step verification",
-      "code": "Verification code"
+      "code": "Verification code",
+      "recoveryHint": "or enter a recovery code"
     },
     "backToLogin": "Back to Login",
     "loginRequired": "Login Required",
@@ -43,9 +44,13 @@
     },
     "subtitle": "Sign in to your account",
     "or": "or",
+    "continueWithGoogle": "Continue with Google",
     "invalidCredentials": "Incorrect email or password.",
     "showPassword": "Show password",
-    "hidePassword": "Hide password"
+    "hidePassword": "Hide password",
+    "firstName": "First name",
+    "lastName": "Last name",
+    "nameTooLong": "At most 50 characters"
   },
   "products": {
     "title": "Products",
@@ -150,7 +155,38 @@
     "myWishlist": "My favorites",
     "myRefunds": "My refunds",
     "trackPackage": "Track a package",
-    "stores": "Stores"
+    "stores": "Stores",
+    "editName": "Edit name",
+    "editProfile": "Edit profile"
+  },
+  "twofa": {
+    "title": "Two-step verification",
+    "offBody": "Add a second step to sign-in with an authenticator app. You'll also get recovery codes in case you lose your phone.",
+    "turnOn": "Turn on",
+    "on": "On",
+    "codesLeft": "recovery codes left",
+    "regenerate": "New recovery codes",
+    "turnOff": "Turn off",
+    "setupTitle": "Set up your authenticator",
+    "setupBody": "Scan the QR code with an authenticator app, then enter the 6-digit code it shows.",
+    "samePhoneNote": "Authenticator app on this phone? You can't scan your own screen, so copy the setup key and paste it into the app instead.",
+    "qrLabel": "Authenticator QR code",
+    "copyKey": "Copy setup key",
+    "keyCopied": "Setup key copied",
+    "enable": "Turn on",
+    "codeLabel": "Code",
+    "codeHint": "6-digit code or recovery code",
+    "codeRequired": "Enter a code",
+    "regeneratePrompt": "Enter a 6-digit code from your authenticator app.",
+    "regenerateTitle": "New recovery codes",
+    "regenerateConfirm": "Generate",
+    "turnOffTitle": "Turn off two-step verification?",
+    "turnOffBody": "Enter a code from your authenticator app, or a recovery code, to confirm.",
+    "codesTitle": "Your recovery codes",
+    "saveNow": "Save these codes now. Each works once, and they won't be shown again.",
+    "copyAll": "Copy all",
+    "codesCopied": "Recovery codes copied",
+    "saved": "I've saved them"
   },
   "errors": {
     "network": "No internet connection. Check your network and try again.",
@@ -160,6 +196,7 @@
     "notFound": "We couldn't find what you were looking for.",
     "validation": "Something in your request isn't valid.",
     "server": "Server error. Please try again later.",
+    "tooManyAttempts": "Too many attempts. Please wait a while and try again.",
     "unknown": "Something went wrong. Please try again.",
     "backend": {
       "PAYMENT_ALREADY_COMPLETED": "This order has already been paid.",
@@ -187,7 +224,16 @@
       "INVALID_VERIFICATION_TOKEN": "This link is invalid. Request a new one.",
       "TOKEN_HAS_EXPIRED": "This link has expired. Request a new one.",
       "TOKEN_HAS_ALREADY_BEEN_USED": "This link was already used. Request a new one.",
-      "SAME_PASSWORD": "Your new password must be different from the current one."
+      "SAME_PASSWORD": "Your new password must be different from the current one.",
+      "TWO_FACTOR_INVALID_CODE": "That code isn't right. Try again.",
+      "TWO_FACTOR_ALREADY_ENABLED": "Two-step verification is already on.",
+      "TWO_FACTOR_NOT_ENABLED": "Two-step verification isn't on.",
+      "GOOGLE_TOKEN_INVALID": "We couldn't verify your Google sign-in. Please try again.",
+      "INVALID_EMAIL_OR_PASSWORD": "Email or password is incorrect.",
+      "EMAIL_ALREADY_EXISTS": "An account with this email already exists.",
+      "TWO_FACTOR_PENDING_TOKEN_INVALID": "Your sign-in timed out. Please sign in again.",
+      "TWO_FACTOR_NOT_SETUP": "Set up two-step verification first.",
+      "HANDOFF_CODE_INVALID": "This sign-in link is invalid or has expired."
     }
   },
   "common": {

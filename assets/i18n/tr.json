@@ -27,9 +27,10 @@
       "subtitle": "Kimlik doğrulama uygulamanızdaki 6 haneli kodu girin",
       "verify": "Doğrula",
       "back": "Girişe Dön",
-      "invalidCode": "Lütfen geçerli 6 haneli bir kod girin",
+      "invalidCode": "6 haneli kodunu veya bir kurtarma kodunu gir",
       "title": "İki adımlı doğrulama",
-      "code": "Doğrulama kodu"
+      "code": "Doğrulama kodu",
+      "recoveryHint": "veya bir kurtarma kodu gir"
     },
     "backToLogin": "Girişe Dön",
     "loginRequired": "Giriş Gerekli",
@@ -43,9 +44,13 @@
     },
     "subtitle": "Hesabınıza giriş yapın",
     "or": "veya",
+    "continueWithGoogle": "Google ile devam et",
     "invalidCredentials": "E-posta veya şifre hatalı.",
     "showPassword": "Şifreyi göster",
-    "hidePassword": "Şifreyi gizle"
+    "hidePassword": "Şifreyi gizle",
+    "firstName": "Ad",
+    "lastName": "Soyad",
+    "nameTooLong": "En fazla 50 karakter"
   },
   "products": {
     "title": "Ürünler",
@@ -150,7 +155,38 @@
     "myWishlist": "Favorilerim",
     "myRefunds": "İadelerim",
     "trackPackage": "Kargo takibi",
-    "stores": "Mağazalar"
+    "stores": "Mağazalar",
+    "editName": "Adı düzenle",
+    "editProfile": "Profili düzenle"
+  },
+  "twofa": {
+    "title": "İki adımlı doğrulama",
+    "offBody": "Girişe doğrulama uygulamasıyla ikinci bir adım ekle. Telefonunu kaybedersen kullanman için kurtarma kodları da verilir.",
+    "turnOn": "Aç",
+    "on": "Açık",
+    "codesLeft": "kurtarma kodu kaldı",
+    "regenerate": "Yeni kurtarma kodları",
+    "turnOff": "Kapat",
+    "setupTitle": "Doğrulama uygulamanı kur",
+    "setupBody": "QR kodu bir doğrulama uygulamasıyla tara, ardından uygulamanın gösterdiği 6 haneli kodu gir.",
+    "samePhoneNote": "Doğrulama uygulaması bu telefonda mı? Kendi ekranını tarayamazsın; bunun yerine kurulum anahtarını kopyalayıp uygulamaya yapıştır.",
+    "qrLabel": "Doğrulama uygulaması QR kodu",
+    "copyKey": "Kurulum anahtarını kopyala",
+    "keyCopied": "Kurulum anahtarı kopyalandı",
+    "enable": "Aç",
+    "codeLabel": "Kod",
+    "codeHint": "6 haneli kod veya kurtarma kodu",
+    "codeRequired": "Bir kod gir",
+    "regeneratePrompt": "Doğrulama uygulamandaki 6 haneli kodu gir.",
+    "regenerateTitle": "Yeni kurtarma kodları",
+    "regenerateConfirm": "Oluştur",
+    "turnOffTitle": "İki adımlı doğrulama kapatılsın mı?",
+    "turnOffBody": "Onaylamak için doğrulama uygulamandaki kodu veya bir kurtarma kodunu gir.",
+    "codesTitle": "Kurtarma kodların",
+    "saveNow": "Bu kodları şimdi kaydet. Her biri yalnızca bir kez çalışır ve tekrar gösterilmeyecek.",
+    "copyAll": "Tümünü kopyala",
+    "codesCopied": "Kurtarma kodları kopyalandı",
+    "saved": "Kaydettim"
   },
   "errors": {
     "network": "İnternet bağlantısı yok. Bağlantınızı kontrol edip tekrar deneyin.",
@@ -160,6 +196,7 @@
     "notFound": "Aradığınız şey bulunamadı.",
     "validation": "İsteğinizdeki bir bilgi geçerli değil.",
     "server": "Sunucu hatası. Lütfen daha sonra tekrar deneyin.",
+    "tooManyAttempts": "Çok fazla deneme yaptın. Biraz bekleyip tekrar dene.",
     "unknown": "Bir şeyler ters gitti. Lütfen tekrar deneyin.",
     "backend": {
       "PAYMENT_ALREADY_COMPLETED": "Bu siparişin ödemesi zaten alınmış.",
@@ -187,7 +224,16 @@
       "INVALID_VERIFICATION_TOKEN": "Bu bağlantı geçersiz. Yenisini iste.",
       "TOKEN_HAS_EXPIRED": "Bu bağlantının süresi dolmuş. Yenisini iste.",
       "TOKEN_HAS_ALREADY_BEEN_USED": "Bu bağlantı daha önce kullanılmış. Yenisini iste.",
-      "SAME_PASSWORD": "Yeni şifren mevcut şifrenden farklı olmalı."
+      "SAME_PASSWORD": "Yeni şifren mevcut şifrenden farklı olmalı.",
+      "TWO_FACTOR_INVALID_CODE": "Bu kod doğru değil. Tekrar dene.",
+      "TWO_FACTOR_ALREADY_ENABLED": "İki adımlı doğrulama zaten açık.",
+      "TWO_FACTOR_NOT_ENABLED": "İki adımlı doğrulama açık değil.",
+      "GOOGLE_TOKEN_INVALID": "Google girişini doğrulayamadık. Lütfen tekrar dene.",
+      "INVALID_EMAIL_OR_PASSWORD": "E-posta veya şifre hatalı.",
+      "EMAIL_ALREADY_EXISTS": "Bu e-postayla zaten bir hesap var.",
+      "TWO_FACTOR_PENDING_TOKEN_INVALID": "Giriş süren doldu. Lütfen tekrar giriş yap.",
+      "TWO_FACTOR_NOT_SETUP": "Önce iki adımlı doğrulamayı kur.",
+      "HANDOFF_CODE_INVALID": "Bu giriş bağlantısı geçersiz veya süresi dolmuş."
     }
   },
   "common": {

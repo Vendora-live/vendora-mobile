@@ -3,14 +3,30 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:vendora_mobile/core/models/customer_profile.dart';
+import 'package:vendora_mobile/core/services/profile_service.dart';
 import 'package:vendora_mobile/core/theme/app_theme.dart';
 import 'package:vendora_mobile/core/theme/theme_mode_provider.dart';
 import 'package:vendora_mobile/features/individual/profile/profile_screen.dart';
 import 'package:vendora_mobile/features/shared/widgets/app_button.dart';
+import 'package:vendora_mobile/features/shared/widgets/app_text_field.dart';
 
 import '../../../support/signed_in.dart';
 import 'package:vendora_mobile/features/shared/widgets/pressable.dart';
+
+class _MockProfileService extends Mock implements ProfileService {}
+
+const _ada = CustomerProfile(
+  id: 4,
+  firstName: 'Ada',
+  lastName: 'Lovelace',
+  age: 36,
+  city: 'Istanbul',
+  state: 'TR-34',
+  country: 'Turkey',
+);
 
 class _EmptyLoader extends AssetLoader {
   const _EmptyLoader();
@@ -45,16 +61,27 @@ class _Host extends ConsumerWidget {
   );
 }
 
-Widget _app() => EasyLocalization(
+Widget _app(ProfileService profiles) => EasyLocalization(
   supportedLocales: const [Locale('en'), Locale('tr')],
   path: 'unused',
   assetLoader: const _EmptyLoader(),
   fallbackLocale: const Locale('en'),
-  child: ProviderScope(overrides: signedInOverrides(), child: const _Host()),
+  child: ProviderScope(
+    overrides: [
+      ...signedInOverrides(),
+      profileServiceProvider.overrideWithValue(profiles),
+    ],
+    child: const _Host(),
+  ),
 );
 
 void main() {
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  late _MockProfileService profiles;
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    profiles = _MockProfileService();
+    when(() => profiles.getMyProfile()).thenAnswer((_) async => _ada);
+  });
   setUpAll(() async {
     SharedPreferences.setMockInitialValues({});
     await EasyLocalization.ensureInitialized();
@@ -78,7 +105,7 @@ void main() {
   ) async {
     t.view.physicalSize = const Size(800, 2400);
     addTearDown(t.view.resetPhysicalSize);
-    await t.pumpWidget(_app());
+    await t.pumpWidget(_app(profiles));
     await t.pumpAndSettle();
     expect(find.text('a@b.c'), findsOneWidget);
     await reveal(t, find.widgetWithText(AppButton, 'profile.logout'));
@@ -88,10 +115,127 @@ void main() {
     expect(logout.variant, AppButtonVariant.destructive);
   });
 
+  testWidgets('header shows the profile name', (t) async {
+    await t.pumpWidget(_app(profiles));
+    await t.pumpAndSettle();
+    expect(find.text('Ada Lovelace'), findsOneWidget);
+    expect(find.text('a@b.c'), findsOneWidget);
+  });
+
+  testWidgets('without a profile the header falls back to the email name', (
+    t,
+  ) async {
+    when(() => profiles.getMyProfile()).thenThrow(Exception('no profile'));
+    await t.pumpWidget(_app(profiles));
+    await t.pumpAndSettle();
+    expect(find.text('a'), findsOneWidget);
+  });
+
+  testWidgets('editing the name sends names + current values, shows result', (
+    t,
+  ) async {
+    when(
+      () => profiles.updateMyProfile(
+        firstName: any(named: 'firstName'),
+        lastName: any(named: 'lastName'),
+        age: any(named: 'age'),
+        city: any(named: 'city'),
+        state: any(named: 'state'),
+        country: any(named: 'country'),
+      ),
+    ).thenAnswer((_) async => _ada);
+    await t.pumpWidget(_app(profiles));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('profile.editName')));
+    await t.pumpAndSettle();
+    expect(
+      t
+          .widget<AppTextField>(find.byKey(const Key('editName.first')))
+          .controller!
+          .text,
+      'Ada',
+    );
+    await t.enterText(find.byKey(const Key('editName.first')), 'Grace');
+    await t.enterText(find.byKey(const Key('editName.last')), 'Hopper');
+    when(() => profiles.getMyProfile()).thenAnswer(
+      (_) async =>
+          const CustomerProfile(id: 4, firstName: 'Grace', lastName: 'Hopper'),
+    );
+    await t.tap(find.byKey(const Key('editName.save')));
+    await t.pumpAndSettle();
+    verify(
+      () => profiles.updateMyProfile(
+        firstName: 'Grace',
+        lastName: 'Hopper',
+        age: 36,
+        city: 'Istanbul',
+        state: 'TR-34',
+        country: 'Turkey',
+      ),
+    ).called(1);
+    expect(find.text('Grace Hopper'), findsOneWidget);
+  });
+
+  testWidgets('city, state and country can be changed, with Turkish letters', (
+    t,
+  ) async {
+    when(
+      () => profiles.updateMyProfile(
+        firstName: any(named: 'firstName'),
+        lastName: any(named: 'lastName'),
+        age: any(named: 'age'),
+        city: any(named: 'city'),
+        state: any(named: 'state'),
+        country: any(named: 'country'),
+      ),
+    ).thenAnswer((_) async => _ada);
+    t.view.physicalSize = const Size(800, 2400);
+    addTearDown(t.view.resetPhysicalSize);
+    await t.pumpWidget(_app(profiles));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('profile.editName')));
+    await t.pumpAndSettle();
+    await t.enterText(find.byKey(const Key('editName.first')), 'Işıl');
+    await t.enterText(find.byKey(const Key('editName.last')), 'Öğüç');
+    await t.enterText(find.byKey(const Key('editName.city')), ' Muğla ');
+    // Emptied: '' tells the backend to clear it.
+    await t.enterText(find.byKey(const Key('editName.state')), '');
+    await t.enterText(find.byKey(const Key('editName.country')), 'Türkiye');
+    await t.tap(find.byKey(const Key('editName.save')));
+    await t.pumpAndSettle();
+    verify(
+      () => profiles.updateMyProfile(
+        firstName: 'Işıl',
+        lastName: 'Öğüç',
+        age: 36,
+        city: 'Muğla',
+        state: '',
+        country: 'Türkiye',
+      ),
+    ).called(1);
+  });
+
+  testWidgets('an empty first name is rejected without a request', (t) async {
+    await t.pumpWidget(_app(profiles));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('profile.editName')));
+    await t.pumpAndSettle();
+    await t.enterText(find.byKey(const Key('editName.first')), '');
+    await t.tap(find.byKey(const Key('editName.save')));
+    await t.pumpAndSettle();
+    expect(find.text('auth.required'), findsOneWidget);
+    verifyNever(
+      () => profiles.updateMyProfile(
+        firstName: any(named: 'firstName'),
+        lastName: any(named: 'lastName'),
+      ),
+    );
+  });
+
   testWidgets('tapping Dark switches the whole app theme and persists', (
     t,
   ) async {
-    await t.pumpWidget(_app());
+    await t.pumpWidget(_app(profiles));
     await t.pumpAndSettle();
     expect(mode(t), ThemeMode.system);
 
@@ -112,7 +256,7 @@ void main() {
   });
 
   testWidgets('tapping TR switches the app locale live', (t) async {
-    await t.pumpWidget(_app());
+    await t.pumpWidget(_app(profiles));
     await t.pumpAndSettle();
     final ctx = t.element(find.byType(ProfileScreen));
     expect(ctx.locale, const Locale('en'));
@@ -127,7 +271,7 @@ void main() {
   testWidgets('each menu row has press feedback', (t) async {
     t.view.physicalSize = const Size(800, 2400);
     addTearDown(t.view.resetPhysicalSize);
-    await t.pumpWidget(_app());
+    await t.pumpWidget(_app(profiles));
     await t.pumpAndSettle();
     expect(
       find.ancestor(
@@ -165,7 +309,7 @@ void main() {
     };
     for (final e in rows.entries) {
       // Fresh app per row (the previous tap left us on the target page).
-      await t.pumpWidget(KeyedSubtree(key: UniqueKey(), child: _app()));
+      await t.pumpWidget(KeyedSubtree(key: UniqueKey(), child: _app(profiles)));
       await t.pumpAndSettle();
       await reveal(t, find.text(e.key));
       await t.tap(find.text(e.key));

@@ -17,6 +17,12 @@ class AppConfig {
     defaultValue: 'https://vendora.live',
   );
 
+  /// Google **web** OAuth client id (`--dart-define=GOOGLE_SERVER_CLIENT_ID=...`).
+  /// Empty hides the "Continue with Google" buttons.
+  static const String googleServerClientId = String.fromEnvironment(
+    'GOOGLE_SERVER_CLIENT_ID',
+  );
+
   static bool shouldInitStripe({required String key, required bool isMobile}) =>
       isMobile && key.isNotEmpty;
 }

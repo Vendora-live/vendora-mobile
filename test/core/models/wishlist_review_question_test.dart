@@ -44,7 +44,6 @@ void main() {
       'id': 9,
       'createdAt': '2026-12-01T10:30:00',
       'productId': 11,
-      'userId': 4,
       'reviewerName': 'F*** D***',
       'starRating': 4,
       'commentText': 'Great',

@@ -43,6 +43,7 @@ void main() {
       '401': (_status(401), UnauthorizedException, 'errors.unauthorized'),
       '403': (_status(403), ForbiddenException, 'errors.forbidden'),
       '404': (_status(404), NotFoundException, 'errors.notFound'),
+      '429': (_status(429), TooManyAttemptsException, 'errors.tooManyAttempts'),
       '500': (_status(500), ServerException, 'errors.server'),
       '503': (_status(503), ServerException, 'errors.server'),
       'cancel': (

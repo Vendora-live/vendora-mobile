@@ -7,6 +7,7 @@ import '../../../core/models/product.dart';
 import '../../../core/models/store.dart';
 import '../../../core/theme/vendora_tokens.dart';
 import '../../shared/providers/auth_provider.dart';
+import '../../shared/providers/profile_provider.dart';
 import '../../shared/providers/cart_provider.dart';
 import '../../shared/widgets/category_tile.dart';
 import '../../shared/widgets/error_retry_view.dart';
@@ -101,7 +102,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               VendoraTokens.screenPadding + VendoraTokens.s4,
               0,
             ),
-            sliver: SliverToBoxAdapter(child: _Greeting()),
+            sliver: SliverToBoxAdapter(child: _SignedInGreeting()),
           ),
           const SliverPadding(
             padding: EdgeInsets.fromLTRB(
@@ -234,20 +235,37 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 }
 
 /// "Hello" label + title; round avatar initial on the right when signed in.
-class _Greeting extends ConsumerWidget {
-  const _Greeting();
+/// Uses the first name; accounts without one fall back to the e-mail name.
+class _SignedInGreeting extends ConsumerWidget {
+  const _SignedInGreeting();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final user = ref.watch(authProvider);
+    final first = ref.watch(myProfileProvider).valueOrNull?.firstName?.trim();
+    return HomeGreeting(
+      key: const Key('home.greeting'),
+      signedIn: user != null,
+      name: first != null && first.isNotEmpty
+          ? first
+          : user?.email.split('@').first ?? '',
+    );
+  }
+}
+
+class HomeGreeting extends StatelessWidget {
+  const HomeGreeting({super.key, required this.name, required this.signedIn});
+  final String name;
+  final bool signedIn;
+
+  @override
+  Widget build(BuildContext context) {
     final t = context.tokens;
     final tt = Theme.of(context).textTheme;
-    final user = ref.watch(authProvider);
-    final name = user?.email.split('@').first ?? '';
     final label = name.isEmpty
         ? 'home.hello'.tr()
         : 'home.helloNamed'.tr(namedArgs: {'name': name});
     return Row(
-      key: const Key('home.greeting'),
       children: [
         Expanded(
           child: Column(
@@ -261,7 +279,7 @@ class _Greeting extends ConsumerWidget {
             ],
           ),
         ),
-        if (user != null)
+        if (signedIn)
           Container(
             key: const Key('home.avatar'),
             width: 42,

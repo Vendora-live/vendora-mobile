@@ -2,11 +2,15 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../core/api/app_exception.dart';
+import '../../core/auth/google_auth_gateway.dart';
+import '../../core/models/auth_response.dart';
 import '../../core/theme/vendora_tokens.dart';
 import '../shared/providers/auth_provider.dart';
 import '../shared/widgets/app_button.dart';
 import '../shared/widgets/app_text_field.dart';
 import 'auth_widgets.dart';
+import 'google_sign_in_button.dart';
 
 class RegisterScreen extends ConsumerStatefulWidget {
   const RegisterScreen({super.key});
@@ -17,6 +21,8 @@ class RegisterScreen extends ConsumerStatefulWidget {
 
 class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   final _emailCtrl = TextEditingController();
+  final _firstNameCtrl = TextEditingController();
+  final _lastNameCtrl = TextEditingController();
   final _passwordCtrl = TextEditingController();
   final _confirmPasswordCtrl = TextEditingController();
   final _ageCtrl = TextEditingController();
@@ -27,6 +33,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   bool _isLoading = false;
   String? _error;
   String? _emailError;
+  String? _firstNameError;
+  String? _lastNameError;
   String? _passwordError;
   String? _confirmError;
   String? _ageError;
@@ -34,6 +42,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   @override
   void dispose() {
     _emailCtrl.dispose();
+    _firstNameCtrl.dispose();
+    _lastNameCtrl.dispose();
     _passwordCtrl.dispose();
     _confirmPasswordCtrl.dispose();
     _ageCtrl.dispose();
@@ -42,6 +52,12 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     _countryCtrl.dispose();
     super.dispose();
   }
+
+  static const _nameMax = 50;
+
+  String? _nameError(String v) => v.isEmpty
+      ? 'auth.required'.tr()
+      : (v.length > _nameMax ? 'auth.nameTooLong'.tr() : null);
 
   bool _validate() {
     final email = _emailCtrl.text.trim();
@@ -56,6 +72,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       _emailError = email.isEmpty
           ? 'auth.required'.tr()
           : (!email.contains('@') ? 'auth.emailInvalid'.tr() : null);
+      _firstNameError = _nameError(_firstNameCtrl.text.trim());
+      _lastNameError = _nameError(_lastNameCtrl.text.trim());
       _passwordError = pw.isEmpty
           ? 'auth.required'.tr()
           : (pw.length < 6 ? 'auth.passwordTooShort'.tr() : null);
@@ -65,6 +83,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       _ageError = ageError;
     });
     return _emailError == null &&
+        _firstNameError == null &&
+        _lastNameError == null &&
         _passwordError == null &&
         _confirmError == null &&
         _ageError == null;
@@ -84,6 +104,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
           .read(authProvider.notifier)
           .register(
             email: _emailCtrl.text.trim(),
+            firstName: _firstNameCtrl.text.trim(),
+            lastName: _lastNameCtrl.text.trim(),
             password: _passwordCtrl.text,
             age: int.tryParse(_ageCtrl.text),
             city: _opt(_cityCtrl),
@@ -99,6 +121,15 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       if (mounted) setState(() => _error = authErrorMessage(e));
     } finally {
       if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  void _onGoogleResult(AuthResponse auth) {
+    if (auth.requiresTwoFactor) {
+      // The login screen owns the TOTP step; the token travels as `extra`, never in the URL.
+      context.go('/login', extra: auth.twoFactorPendingToken);
+    } else {
+      context.go('/individual/home');
     }
   }
 
@@ -118,6 +149,24 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
           textInputAction: TextInputAction.next,
           autofillHints: const [AutofillHints.email],
           onChanged: (_) => setState(() => _emailError = null),
+        ),
+        gap,
+        AppTextField(
+          label: 'auth.firstName'.tr(),
+          controller: _firstNameCtrl,
+          errorText: _firstNameError,
+          textInputAction: TextInputAction.next,
+          autofillHints: const [AutofillHints.givenName],
+          onChanged: (_) => setState(() => _firstNameError = null),
+        ),
+        gap,
+        AppTextField(
+          label: 'auth.lastName'.tr(),
+          controller: _lastNameCtrl,
+          errorText: _lastNameError,
+          textInputAction: TextInputAction.next,
+          autofillHints: const [AutofillHints.familyName],
+          onChanged: (_) => setState(() => _lastNameError = null),
         ),
         gap,
         AppTextField(
@@ -183,6 +232,13 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
           loading: _isLoading,
           onPressed: _register,
         ),
+        if (ref.watch(googleSignInEnabledProvider)) ...[
+          const SizedBox(height: VendoraTokens.s12),
+          GoogleSignInButton(
+            onResult: _onGoogleResult,
+            onError: (e) => setState(() => _error = appExceptionText(e)),
+          ),
+        ],
         const SizedBox(height: VendoraTokens.s12),
         Center(
           child: Wrap(

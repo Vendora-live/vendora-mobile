@@ -22,7 +22,29 @@ class AuthService {
       Endpoints.mobileLogin,
       data: {'email': email, 'password': password},
     );
+    return _authFrom(response.data);
+  }
+
+  /// Exchanges a Google ID token for a session (or a 2FA pending token).
+  Future<AuthResponse> loginWithGoogle(String idToken) async {
+    final response = await _dio.post(
+      Endpoints.mobileGoogle,
+      data: {'idToken': idToken},
+    );
+    return _authFrom(response.data);
+  }
+
+  /// One-time code (60 s) the web app exchanges for a signed-in session.
+  Future<String> createWebHandoff() async {
+    final response = await _dio.post(Endpoints.mobileWebHandoff);
     final body = response.data as Map<String, dynamic>;
+    final code = (body['payload'] as Map<String, dynamic>?)?['code'];
+    if (code is! String || code.isEmpty) throw _failure(body);
+    return code;
+  }
+
+  Future<AuthResponse> _authFrom(Object? data) async {
+    final body = data as Map<String, dynamic>;
     final payload = body['payload'] as Map<String, dynamic>?;
     if (payload == null) throw _failure(body);
 
@@ -35,6 +57,8 @@ class AuthService {
 
   Future<void> register({
     required String email,
+    required String firstName,
+    required String lastName,
     required String password,
     int? age,
     String? city,
@@ -45,6 +69,8 @@ class AuthService {
       Endpoints.register,
       data: {
         'email': email,
+        'firstName': firstName,
+        'lastName': lastName,
         'password': password,
         'age': ?age,
         if (city != null && city.isNotEmpty) 'city': city,

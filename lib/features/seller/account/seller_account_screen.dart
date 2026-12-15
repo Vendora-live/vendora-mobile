@@ -5,12 +5,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/config/app_config.dart';
 import '../../../core/models/store.dart';
+import '../../../core/services/auth_service.dart';
 import '../../../core/services/store_service.dart';
 import '../../../core/theme/theme_mode_provider.dart';
 import '../../../core/theme/vendora_tokens.dart';
 import '../../../core/utils/url_launcher_provider.dart';
 import '../../individual/profile/settings_section.dart';
 import '../../shared/providers/auth_provider.dart';
+import '../../shared/providers/profile_provider.dart';
+import '../../shared/sheets/edit_name_sheet.dart';
+import '../../shared/security/two_factor_section.dart';
 import '../../shared/widgets/app_button.dart';
 import '../../shared/widgets/pressable.dart';
 import '../../shared/widgets/staggered_entrance.dart';
@@ -28,22 +32,42 @@ final _accountScoreProvider = FutureProvider.autoDispose<StoreScore>((ref) {
 
 /// Seller "Account" tab: store card, shortcuts (refunds, questions, reviews),
 /// language + theme, web panel link and log out.
-class SellerAccountScreen extends ConsumerWidget {
+class SellerAccountScreen extends ConsumerStatefulWidget {
   const SellerAccountScreen({super.key});
 
-  Future<void> _openWebPanel(BuildContext context, WidgetRef ref) async {
-    const url = '${AppConfig.webUrl}/corporate';
+  @override
+  ConsumerState<SellerAccountScreen> createState() =>
+      _SellerAccountScreenState();
+}
+
+class _SellerAccountScreenState extends ConsumerState<SellerAccountScreen> {
+  bool _openingWeb = false;
+
+  /// Signed-in jump: a one-time code (60 s) opens the web panel already
+  /// authenticated. If the code can't be created, open the plain login page.
+  Future<void> _openWebPanel() async {
+    if (_openingWeb) return;
+    setState(() => _openingWeb = true);
+    var url = '${AppConfig.webUrl}/login';
+    try {
+      final code = await ref.read(authServiceProvider).createWebHandoff();
+      url = Uri.parse(
+        '${AppConfig.webUrl}/auth/handoff',
+      ).replace(queryParameters: {'code': code}).toString();
+    } catch (_) {}
     var opened = false;
     try {
       opened = await ref.read(urlLauncherProvider)(Uri.parse(url));
     } catch (_) {}
-    if (opened) return;
-    await Clipboard.setData(const ClipboardData(text: url));
-    if (!context.mounted) return;
+    if (mounted) setState(() => _openingWeb = false);
+    if (opened || !mounted) return;
+    // Never copy the one-time code: copy the plain site address.
+    await Clipboard.setData(const ClipboardData(text: AppConfig.webUrl));
+    if (!mounted) return;
     showSellerSnack(context, 'seller.account.webCopied'.tr());
   }
 
-  Future<void> _confirmLogout(BuildContext context, WidgetRef ref) async {
+  Future<void> _confirmLogout() async {
     final ok = await showModalBottomSheet<bool>(
       context: context,
       showDragHandle: true,
@@ -53,13 +77,14 @@ class SellerAccountScreen extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final user = ref.watch(authProvider);
     if (user == null) return const SizedBox.shrink();
     final t = context.tokens;
     final tt = Theme.of(context).textTheme;
     final store = ref.watch(_accountStoreProvider).valueOrNull;
     final score = ref.watch(_accountScoreProvider).valueOrNull;
+    final fullName = ref.watch(myProfileProvider).valueOrNull?.fullName ?? '';
 
     Widget entrance(int i, Widget child) =>
         StaggeredEntrance(index: i, variant: StaggerVariant.list, child: child);
@@ -89,6 +114,21 @@ class SellerAccountScreen extends ConsumerWidget {
                 score: score,
               ),
             ),
+            const SizedBox(height: VendoraTokens.s12),
+            entrance(
+              0,
+              _Group(
+                children: [
+                  _Row(
+                    key: const Key('seller.account.editName'),
+                    icon: Icons.person_outline_rounded,
+                    label: fullName.isNotEmpty ? fullName : user.email,
+                    subtitle: 'profile.editName'.tr(),
+                    onTap: () => showEditNameSheet(context),
+                  ),
+                ],
+              ),
+            ),
             const SizedBox(height: VendoraTokens.s20),
             _SectionLabel('seller.account.yourStore'.tr()),
             entrance(
@@ -116,6 +156,8 @@ class SellerAccountScreen extends ConsumerWidget {
             const SizedBox(height: VendoraTokens.s20),
             _SectionLabel('seller.account.settings'.tr()),
             entrance(2, const _SettingsCard()),
+            const SizedBox(height: VendoraTokens.s12),
+            entrance(2, const TwoFactorSection()),
             const SizedBox(height: VendoraTokens.s20),
             entrance(
               3,
@@ -125,7 +167,9 @@ class SellerAccountScreen extends ConsumerWidget {
                     icon: Icons.open_in_new_rounded,
                     label: 'seller.account.web'.tr(),
                     subtitle: 'seller.account.webSub'.tr(),
-                    onTap: () => _openWebPanel(context, ref),
+                    loading: _openingWeb,
+                    loadingKey: const Key('seller.account.webLoading'),
+                    onTap: _openWebPanel,
                   ),
                 ],
               ),
@@ -139,7 +183,7 @@ class SellerAccountScreen extends ConsumerWidget {
                 variant: AppButtonVariant.destructive,
                 icon: Icons.logout_rounded,
                 expanded: true,
-                onPressed: () => _confirmLogout(context, ref),
+                onPressed: _confirmLogout,
               ),
             ),
           ],
@@ -326,12 +370,17 @@ class _Group extends StatelessWidget {
 
 class _Row extends StatelessWidget {
   const _Row({
+    super.key,
     required this.icon,
     required this.label,
     required this.onTap,
     this.subtitle,
+    this.loading = false,
+    this.loadingKey,
   });
 
+  final bool loading;
+  final Key? loadingKey;
   final IconData icon;
   final String label;
   final String? subtitle;
@@ -376,7 +425,18 @@ class _Row extends StatelessWidget {
                     ],
                   ),
                 ),
-                Icon(Icons.chevron_right_rounded, size: 20, color: t.muted),
+                if (loading)
+                  SizedBox(
+                    key: loadingKey,
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: t.softFg,
+                    ),
+                  )
+                else
+                  Icon(Icons.chevron_right_rounded, size: 20, color: t.muted),
               ],
             ),
           ),

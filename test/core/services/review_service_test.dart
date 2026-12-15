@@ -6,7 +6,6 @@ import 'package:vendora_mobile/core/services/review_service.dart';
 const _review = {
   'id': 9,
   'productId': 11,
-  'userId': 4,
   'starRating': 4,
   'commentText': 'Great',
   'sentiment': 'POSITIVE',
