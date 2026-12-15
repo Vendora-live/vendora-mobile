@@ -8,12 +8,21 @@ class Endpoints {
   static const String mobileRefresh = '/api/auth/mobile/refresh';
   static const String mobileLogout = '/api/auth/mobile/logout';
   static const String mobileVerifyTotp = '/api/auth/mobile/verify-totp';
+  static const String mobileGoogle = '/api/auth/mobile/google';
+  static const String mobileWebHandoff = '/api/auth/mobile/web-handoff';
   static const String register = '/api/auth/register';
   static const String forgotPassword = '/api/auth/forgot-password';
   static const String resetPassword = '/api/auth/reset-password';
   static const String verifyEmail = '/api/auth/verify-email';
   // Added by Phase 3 BE-2.
   static const String resendVerification = '/api/auth/resend-verification';
+
+  // Two-factor (RestUserControllerImpl, /api/users/2fa)
+  static const String twoFactorStatus = '/api/users/2fa/status';
+  static const String twoFactorSetup = '/api/users/2fa/setup';
+  static const String twoFactorEnable = '/api/users/2fa/enable';
+  static const String twoFactorRecoveryCodes = '/api/users/2fa/recovery-codes';
+  static const String twoFactorDisable = '/api/users/2fa/disable';
 
   // Products
   static const String products = '/api/products';
@@ -40,6 +49,11 @@ class Endpoints {
 
   // Payments
   static const String paymentIntent = '/api/payments/payment-intent';
+
+  // Customer profile (RestCustomerProfileControllerImpl)
+  static const String myProfile = '/api/customer-profiles/my-profile';
+  static const String updateMyProfile =
+      '/api/customer-profiles/my-profile/update';
 
   // Addresses
   static const String addresses = '/api/addresses';

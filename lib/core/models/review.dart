@@ -2,7 +2,6 @@
 class Review {
   final int id;
   final int productId;
-  final int? userId;
   final String reviewerName;
   final int starRating;
   final String? commentText;
@@ -14,7 +13,6 @@ class Review {
   const Review({
     required this.id,
     required this.productId,
-    this.userId,
     this.reviewerName = '***',
     required this.starRating,
     this.commentText,
@@ -25,7 +23,6 @@ class Review {
   factory Review.fromJson(Map<String, dynamic> json) => Review(
     id: (json['id'] as num?)?.toInt() ?? 0,
     productId: (json['productId'] as num).toInt(),
-    userId: (json['userId'] as num?)?.toInt(),
     reviewerName: json['reviewerName'] as String? ?? '***',
     starRating: (json['starRating'] as num?)?.toInt() ?? 0,
     commentText: json['commentText'],

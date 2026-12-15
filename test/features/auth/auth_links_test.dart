@@ -150,7 +150,10 @@ void main() {
       await t.pumpWidget(_app(const VerifyEmailScreen(token: 'old'), auth));
       await t.pumpAndSettle();
       expect(find.text('authLinks.verifyExpiredTitle'), findsOneWidget);
-      expect(_button(t, 'authLinks.resendNewLink').onPressed, isNull); // no email yet
+      expect(
+        _button(t, 'authLinks.resendNewLink').onPressed,
+        isNull,
+      ); // no email yet
       await t.enterText(find.byType(TextField), 'a@b.com');
       await t.pump();
       await t.tap(find.widgetWithText(AppButton, 'authLinks.resendNewLink'));
@@ -290,6 +293,8 @@ void main() {
       when(
         () => auth.register(
           email: any(named: 'email'),
+          firstName: any(named: 'firstName'),
+          lastName: any(named: 'lastName'),
           password: any(named: 'password'),
           age: any(named: 'age'),
           city: any(named: 'city'),
@@ -300,8 +305,10 @@ void main() {
       await t.pumpWidget(_app(const RegisterScreen(), auth));
       final f = find.byType(TextField);
       await t.enterText(f.at(0), 'new@b.com');
-      await t.enterText(f.at(1), 'secret1');
-      await t.enterText(f.at(2), 'secret1');
+      await t.enterText(f.at(1), 'Ada');
+      await t.enterText(f.at(2), 'Lovelace');
+      await t.enterText(f.at(3), 'secret1');
+      await t.enterText(f.at(4), 'secret1');
       await t.ensureVisible(
         find.widgetWithText(AppButton, 'auth.registerButton'),
       );

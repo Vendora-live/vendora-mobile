@@ -93,7 +93,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       role: ref.read(authProvider)?.role,
     ),
     routes: [
-      GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
+      GoRoute(
+        path: '/login',
+        // `extra` = pending 2FA token handed over by register + Google (never in the URL).
+        builder: (context, state) =>
+            LoginScreen(initialPendingToken: state.extra as String?),
+      ),
       GoRoute(
         path: '/register',
         builder: (context, state) => const RegisterScreen(),

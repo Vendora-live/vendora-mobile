@@ -4,6 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/vendora_tokens.dart';
 import '../../shared/providers/auth_provider.dart';
+import '../../shared/providers/profile_provider.dart';
+import '../../shared/sheets/edit_name_sheet.dart';
+import '../../shared/security/two_factor_section.dart';
 import '../../shared/widgets/app_button.dart';
 import '../../shared/widgets/pressable.dart';
 import 'settings_section.dart';
@@ -18,7 +21,8 @@ class ProfileScreen extends ConsumerWidget {
 
     final t = context.tokens;
     final tt = Theme.of(context).textTheme;
-    final name = user.email.split('@').first;
+    final fullName = ref.watch(myProfileProvider).valueOrNull?.fullName ?? '';
+    final name = fullName.isNotEmpty ? fullName : user.email.split('@').first;
 
     return Scaffold(
       body: SafeArea(
@@ -37,7 +41,11 @@ class ProfileScreen extends ConsumerWidget {
               style: tt.headlineSmall!.copyWith(color: t.fg),
             ),
             const SizedBox(height: VendoraTokens.s16),
-            _HeaderCard(name: name, email: user.email),
+            _HeaderCard(
+              name: name,
+              email: user.email,
+              onEdit: () => showEditNameSheet(context, withLocation: true),
+            ),
             const SizedBox(height: VendoraTokens.s20),
             _SectionLabel('profile.shopping'.tr()),
             _MenuCard(
@@ -82,6 +90,8 @@ class ProfileScreen extends ConsumerWidget {
             const SizedBox(height: VendoraTokens.s20),
             _SectionLabel('profile.settings'.tr()),
             const SettingsSection(),
+            const SizedBox(height: VendoraTokens.s12),
+            const TwoFactorSection(),
             const SizedBox(height: VendoraTokens.s24),
             AppButton(
               label: 'profile.logout'.tr(),
@@ -121,9 +131,14 @@ class ProfileScreen extends ConsumerWidget {
 }
 
 class _HeaderCard extends StatelessWidget {
-  const _HeaderCard({required this.name, required this.email});
+  const _HeaderCard({
+    required this.name,
+    required this.email,
+    required this.onEdit,
+  });
   final String name;
   final String email;
+  final VoidCallback onEdit;
 
   @override
   Widget build(BuildContext context) {
@@ -168,6 +183,12 @@ class _HeaderCard extends StatelessWidget {
                 ),
               ],
             ),
+          ),
+          IconButton(
+            key: const Key('profile.editName'),
+            tooltip: 'profile.editProfile'.tr(),
+            icon: Icon(Icons.edit_outlined, color: t.muted),
+            onPressed: onEdit,
           ),
         ],
       ),

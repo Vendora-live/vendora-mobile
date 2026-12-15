@@ -8,9 +8,11 @@ import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:vendora_mobile/core/models/api_response.dart';
 import 'package:vendora_mobile/core/models/category.dart';
+import 'package:vendora_mobile/core/models/customer_profile.dart';
 import 'package:vendora_mobile/core/models/product.dart';
 import 'package:vendora_mobile/core/services/auth_service.dart';
 import 'package:vendora_mobile/core/services/product_service.dart';
+import 'package:vendora_mobile/core/services/profile_service.dart';
 import 'package:vendora_mobile/core/theme/app_theme.dart';
 import 'package:vendora_mobile/features/individual/home/home_screen.dart';
 import 'package:vendora_mobile/features/shared/providers/auth_provider.dart';
@@ -24,6 +26,8 @@ import '../../../support/fake_token_storage.dart';
 import '../stores/store_fixtures.dart';
 
 class MockProductService extends Mock implements ProductService {}
+
+class _MockProfileService extends Mock implements ProfileService {}
 
 class MockAuthService extends Mock implements AuthService {}
 
@@ -196,6 +200,49 @@ void main() {
     expect(find.byKey(const Key('home.greeting')), findsOneWidget);
     expect(find.byKey(const Key('home.avatar')), findsNothing);
   });
+
+  for (final (label, profile, expected) in [
+    (
+      'first name',
+      const CustomerProfile(id: 1, firstName: 'Işıl', lastName: 'Öz'),
+      'Işıl',
+    ),
+    (
+      'email name when there is no name',
+      const CustomerProfile(id: 1),
+      'furkan',
+    ),
+  ]) {
+    testWidgets('greeting uses the $label', (t) async {
+      stubList(() async => one());
+      final profiles = _MockProfileService();
+      when(() => profiles.getMyProfile()).thenAnswer((_) async => profile);
+      final storage = FakeTokenStorage()
+        ..meta = {'userId': 1, 'email': 'furkan@x.com', 'role': 'INDIVIDUAL'};
+      await t.pumpWidget(
+        ProviderScope(
+          overrides: [
+            productServiceProvider.overrideWithValue(service),
+            storeServiceProvider.overrideWithValue(_stores()),
+            profileServiceProvider.overrideWithValue(profiles),
+            authProvider.overrideWith(
+              (ref) => AuthNotifier(MockAuthService(), storage),
+            ),
+          ],
+          child: MaterialApp.router(
+            theme: AppTheme.light,
+            routerConfig: router,
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      expect(
+        t.widget<HomeGreeting>(find.byKey(const Key('home.greeting'))).name,
+        expected,
+      );
+      expect(find.text(expected[0].toUpperCase()), findsOneWidget);
+    });
+  }
 
   testWidgets('signed-in user sees avatar initial', (t) async {
     stubList(() async => one());

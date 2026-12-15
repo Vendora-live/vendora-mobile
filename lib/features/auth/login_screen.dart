@@ -3,15 +3,21 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/api/app_exception.dart';
+import '../../core/models/auth_response.dart';
+import '../../core/auth/google_auth_gateway.dart';
 import '../../core/theme/vendora_tokens.dart';
 import '../shared/providers/auth_provider.dart';
 import '../shared/widgets/app_button.dart';
 import '../shared/widgets/app_text_field.dart';
 import 'auth_widgets.dart';
+import 'google_sign_in_button.dart';
 import 'resend_verification.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
-  const LoginScreen({super.key});
+  const LoginScreen({super.key, this.initialPendingToken});
+
+  /// Set when another screen (register + Google) already hit the 2FA step.
+  final String? initialPendingToken;
 
   @override
   ConsumerState<LoginScreen> createState() => _LoginScreenState();
@@ -29,6 +35,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   bool _requiresTwoFactor = false;
   String? _pendingToken;
   bool _unverified = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final pending = widget.initialPendingToken;
+    if (pending != null) {
+      _requiresTwoFactor = true;
+      _pendingToken = pending;
+    }
+  }
 
   @override
   void dispose() {
@@ -81,8 +97,21 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     }
   }
 
+  void _onGoogleResult(AuthResponse auth) {
+    if (auth.requiresTwoFactor) {
+      setState(() {
+        _error = null;
+        _requiresTwoFactor = true;
+        _pendingToken = auth.twoFactorPendingToken;
+      });
+    } else {
+      context.go('/individual/home');
+    }
+  }
+
   Future<void> _verifyTotp() async {
-    if (_totpCtrl.text.length != 6) {
+    // A TOTP (6 digits) or a recovery code (`abcd-efgh`): the server decides.
+    if (_totpCtrl.text.trim().isEmpty) {
       setState(() => _error = 'auth.totp.invalidCode'.tr());
       return;
     }
@@ -182,6 +211,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         ],
       ),
       const SizedBox(height: VendoraTokens.s16),
+      if (ref.watch(googleSignInEnabledProvider)) ...[
+        GoogleSignInButton(
+          onResult: _onGoogleResult,
+          onError: (e) => setState(() => _error = appExceptionText(e)),
+        ),
+        const SizedBox(height: VendoraTokens.s12),
+      ],
       AppButton(
         label: 'auth.registerButton'.tr(),
         variant: AppButtonVariant.secondary,
@@ -241,7 +277,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       AppTextField(
         label: 'auth.totp.code'.tr(),
         controller: _totpCtrl,
-        keyboardType: TextInputType.number,
+        hint: 'auth.totp.recoveryHint'.tr(),
+        keyboardType: TextInputType.text,
         textInputAction: TextInputAction.done,
         autofillHints: const [AutofillHints.oneTimeCode],
         onSubmitted: (_) => _verifyTotp(),

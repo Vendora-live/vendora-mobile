@@ -51,7 +51,6 @@ void main() {
       'createdAt': '2026-01-02T09:59:30',
       'updatedAt': '2026-01-02T09:59:30',
       'storeId': 2,
-      'userId': 7,
       'reviewerName': 'F*** D***',
       'deliveryRating': 5,
       'communicationRating': 4,

@@ -5,14 +5,24 @@ import '../../core/api/app_exception.dart';
 import '../../core/theme/vendora_tokens.dart';
 
 /// Maps any thrown error to a translated, user-safe message.
-/// Never shows the raw error. Backend validation text is shown as is.
-String authErrorMessage(Object error, {bool unauthorizedIsBadLogin = false}) {
+/// Never shows the raw error. Field validation keeps the backend text, because
+/// it names the field; other backend errors use their `errorKey` translation.
+String authErrorMessage(
+  Object error, {
+  bool unauthorizedIsBadLogin = false,
+  bool Function(String key)? exists,
+  String Function(String key)? translate,
+}) {
   final e = AppException.from(error);
-  if (e is ValidationException && e.message != null) return e.message!;
+  if (e is ValidationException &&
+      e.errorKey == 'VALIDATION_ERROR' &&
+      e.message != null) {
+    return e.message!;
+  }
   if (unauthorizedIsBadLogin && e is UnauthorizedException) {
     return 'auth.invalidCredentials'.tr();
   }
-  return e.messageKey.tr();
+  return appExceptionText(e, exists: exists, translate: translate);
 }
 
 /// Shared frame of the auth screens: back button, logo, title, subtitle.

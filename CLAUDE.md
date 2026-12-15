@@ -5,7 +5,7 @@ Workspace rules (TDD, git, Karpathy principles): `../CLAUDE.md`. Roadmap + statu
 
 ## Commands
 - Deps: `flutter pub get` · Lint: `flutter analyze` (target: 0 issues) · Tests: `flutter test`
-- Run on Android emulator against local backend: `flutter run --dart-define=BASE_URL=http://10.0.2.2:8080 --dart-define=STRIPE_KEY=<pk_test from .env>` (optional `--dart-define=WEB_URL=http://10.0.2.2:4200` so "Open web panel" reaches the local Angular dev server; default `https://vendora.live`)
+- Run on Android emulator against local backend: `flutter run --dart-define=BASE_URL=http://10.0.2.2:8080 --dart-define=STRIPE_KEY=<pk_test from .env> --dart-define=GOOGLE_SERVER_CLIENT_ID=<web client id>` (without the last one the "Continue with Google" buttons are hidden; optional `--dart-define=WEB_URL=http://10.0.2.2:4200` so "Open web panel" reaches the local Angular dev server; default `https://vendora.live`)
   (planned: `--dart-define-from-file=.env.development.json`). `localhost` does not work from the emulator.
 
 ## Stack
@@ -58,3 +58,4 @@ features/shared      providers (auth, cart), widgets (login_prompt)
 - Recently viewed (home rail) is device-local like the web: `recentlyViewedProvider` (shared_preferences, max 10, newest first) records from `ProductDetailScreen.initState`; each home rail needs its own `heroScope`.
 - Seller panel (`/seller/...`, CORPORATE only): orange accent via `sellerTheme()` in `lib/core/theme/seller_theme.dart`, applied by `SellerShell`; all calls in `SellerService`; strings under `seller.*`.
 - `.env*` files are gitignored and hold `BASE_URL` / `STRIPE_KEY` — never print or commit them.
+- Google sign-in (`google_sign_in` 7.x): `serverClientId` = the **web** OAuth client id, but Google Cloud also needs an **Android** OAuth client (package `com.vendora.mobile`, SHA-1 of the debug keystore via `cd android && ./gradlew signingReport`; release SHA-1 later) or `authenticate()` fails with a config error. SDK sits behind `GoogleAuthGateway` (tests fake it); "Open web panel" uses `AuthService.createWebHandoff()` → `${WEB_URL}/auth/handoff?code=` (falls back to `/login`).

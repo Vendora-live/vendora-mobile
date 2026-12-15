@@ -41,6 +41,7 @@ dependencies:
   # Page transitions (shared axis, fade through)
   animations: ^2.0.11
   url_launcher: ^6.3.3
+  google_sign_in: ^7.2.0
 
 dev_dependencies:
   flutter_test:

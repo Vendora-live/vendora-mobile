@@ -13,6 +13,7 @@ class AppButton extends StatelessWidget {
     this.loading = false,
     this.expanded = false,
     this.icon,
+    this.leading,
   });
 
   final String label;
@@ -21,6 +22,9 @@ class AppButton extends StatelessWidget {
   final bool loading;
   final bool expanded;
   final IconData? icon;
+
+  /// Custom widget before the label (e.g. a brand logo) instead of [icon].
+  final Widget? leading;
 
   @override
   Widget build(BuildContext context) {
@@ -43,7 +47,10 @@ class AppButton extends StatelessWidget {
         : Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (icon != null) ...[
+              if (leading != null) ...[
+                leading!,
+                const SizedBox(width: VendoraTokens.s8),
+              ] else if (icon != null) ...[
                 Icon(icon, size: 18),
                 const SizedBox(width: VendoraTokens.s6),
               ],

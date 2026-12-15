@@ -45,6 +45,19 @@ class AuthNotifier extends StateNotifier<UserMeta?> {
     return auth;
   }
 
+  Future<AuthResponse> loginWithGoogle(String idToken) async {
+    final auth = await _service.loginWithGoogle(idToken);
+    if (!auth.requiresTwoFactor) {
+      state = UserMeta(
+        userId: auth.userId ?? 0,
+        email: auth.email ?? '',
+        role: auth.role ?? '',
+        storeId: auth.storeId,
+      );
+    }
+    return auth;
+  }
+
   Future<AuthResponse> verifyTotp(String pendingToken, String code) async {
     final auth = await _service.verifyTotp(pendingToken, code);
     state = UserMeta(
@@ -58,6 +71,8 @@ class AuthNotifier extends StateNotifier<UserMeta?> {
 
   Future<void> register({
     required String email,
+    required String firstName,
+    required String lastName,
     required String password,
     int? age,
     String? city,
@@ -66,6 +81,8 @@ class AuthNotifier extends StateNotifier<UserMeta?> {
   }) async {
     await _service.register(
       email: email,
+      firstName: firstName,
+      lastName: lastName,
       password: password,
       age: age,
       city: city,

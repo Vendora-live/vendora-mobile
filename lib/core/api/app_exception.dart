@@ -28,6 +28,7 @@ sealed class AppException implements Exception {
           401 => const UnauthorizedException(),
           403 => const ForbiddenException(),
           404 => const NotFoundException(),
+          429 => const TooManyAttemptsException(),
           final c? when c >= 500 => const ServerException(),
           _ => const UnknownException(),
         };
@@ -114,6 +115,13 @@ class NotFoundException extends AppException {
   const NotFoundException();
   @override
   String get messageKey => 'errors.notFound';
+}
+
+/// Rate limit or lockout: waiting is the only fix.
+class TooManyAttemptsException extends AppException {
+  const TooManyAttemptsException();
+  @override
+  String get messageKey => 'errors.tooManyAttempts';
 }
 
 class ValidationException extends AppException {
