@@ -218,6 +218,8 @@
       "REFUND_NOT_DELIVERED": "You can only request a refund after delivery.",
       "REFUND_WINDOW_EXPIRED": "The 7-day refund window has passed.",
       "REFUND_ALREADY_EXISTS": "You already requested a refund for this item.",
+      "REFUND_EXCEEDS_PAYMENT": "This refund is more than what's left of the payment.",
+      "ORDER_TRANSITION_NOT_ALLOWED": "This status change isn't allowed for this order.",
       "SHIPMENT_NOT_FOUND_FOR_TR_NUM": "We couldn't find a package with this number.",
       "SHIPMENT_NOT_FOUND_FOR_ORDER_ID": "This order hasn't shipped yet.",
       "ACCOUNT_IS_NOT_VERIFIED": "Your email is not verified yet. Open the link in your verification email.",
