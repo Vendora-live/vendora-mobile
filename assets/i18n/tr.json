@@ -218,6 +218,8 @@
       "REFUND_NOT_DELIVERED": "İade talebi ancak teslimattan sonra yapılabilir.",
       "REFUND_WINDOW_EXPIRED": "7 günlük iade süresi doldu.",
       "REFUND_ALREADY_EXISTS": "Bu ürün için zaten iade talebinde bulundun.",
+      "REFUND_EXCEEDS_PAYMENT": "Bu iade, ödemeden kalan tutardan fazla.",
+      "ORDER_TRANSITION_NOT_ALLOWED": "Bu sipariş için bu durum değişikliği yapılamaz.",
       "SHIPMENT_NOT_FOUND_FOR_TR_NUM": "Bu numarayla bir paket bulamadık.",
       "SHIPMENT_NOT_FOUND_FOR_ORDER_ID": "Bu sipariş henüz kargoya verilmedi.",
       "ACCOUNT_IS_NOT_VERIFIED": "E-postan henüz doğrulanmamış. Doğrulama mailindeki bağlantıya tıkla.",
