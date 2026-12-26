@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/models/refund.dart';
 import '../../../core/theme/vendora_tokens.dart';
 
-/// Refund status pill (icon + label): pending / approved / rejected / failed.
+/// Refund status pill (icon + label).
 class RefundStatusChip extends StatelessWidget {
   const RefundStatusChip({super.key, required this.status});
 
@@ -18,8 +18,8 @@ class RefundStatusChip extends StatelessWidget {
         Icons.schedule_rounded,
         'chipPending',
       ),
-      RefundStatus.APPROVED ||
-      RefundStatus.REFUNDED => (t.tiles[2], Icons.check_rounded, 'approved'),
+      RefundStatus.APPROVED => (t.tiles[2], Icons.check_rounded, 'approved'),
+      RefundStatus.REFUNDED => (t.tiles[2], Icons.check_rounded, 'refunded'),
       RefundStatus.REJECTED => (t.tiles[3], Icons.close_rounded, 'rejected'),
       RefundStatus.FAILED => (
         t.tiles[3],

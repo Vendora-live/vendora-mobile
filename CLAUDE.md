@@ -33,7 +33,7 @@ features/shared      providers (auth, cart), widgets (login_prompt)
 
 ## Backend contract
 - Auth: `/api/auth/mobile/{login,refresh,logout,verify-totp}`; tokens in body; send `Authorization: Bearer`.
-- Payment: create order → `POST /api/payments/payment-intent?orderId=` → `clientSecret` → PaymentSheet. Webhook finalises the order.
+- Payment: create order → `payOrder()` (checkout + order detail). Stripe: `POST /api/payments/payment-intent?orderId=` → `clientSecret` → PaymentSheet. iyzico: `POST /api/payments/create` → `redirectUrl` in a browser tab, `payment_wait_sheet` polls the order until PAID; never trust the return address. On the emulator run `adb reverse tcp:8080 tcp:8080` and `adb reverse tcp:4200 tcp:4200` first, iyzico sends the browser back to `localhost`.
 - Responses wrapped in `ApiResponse<T>` (`payload`); pages are `RestPageableEntity<T>` = `{content, pageNumber, pageSize, totalElement}` (singular, no `totalPages` — `PageableResponse` derives it).
 - **The backend is the source of truth.** Before adding or changing a call: read the backend controller (`vendora-backend/.../controllers/impl/Rest*ControllerImpl.java`) for path + method + params, and the DTO (`dto/request`, `dto/response`, `BaseDto` gives `id/createdAt/updatedAt`) for JSON names. Never guess paths or field names.
 - All paths live in `lib/core/api/endpoints.dart`. Every service method has a test in `test/core/services/*_service_test.dart` (http_mock_adapter) locking method + path + query/body, and every model a `fromJson` test with a fixture shaped exactly like the backend DTO.

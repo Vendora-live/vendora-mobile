@@ -83,6 +83,15 @@ void main() {
     expect(find.textContaining('Broken'), findsNWidgets(2));
   });
 
+  testWidgets('an approved refund says the money is on its way', (t) async {
+    when(
+      () => service.getMyRefunds(page: 0),
+    ).thenAnswer((_) async => _page([_r(1, RefundStatus.APPROVED)]));
+    await pump(t);
+    await t.pumpAndSettle();
+    expect(find.text('refunds.approvedNote'), findsOneWidget);
+  });
+
   testWidgets('empty list shows the empty state', (t) async {
     when(
       () => service.getMyRefunds(page: 0),

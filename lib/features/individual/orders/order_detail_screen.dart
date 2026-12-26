@@ -7,7 +7,6 @@ import 'package:go_router/go_router.dart';
 import '../../../core/models/order.dart';
 import '../../../core/models/refund.dart';
 import '../../../core/api/app_exception.dart';
-import '../../../core/services/order_service.dart';
 import '../../../core/theme/vendora_tokens.dart';
 import '../../shared/providers/my_reviews_provider.dart';
 import '../../shared/sheets/product_review_sheet.dart';
@@ -22,7 +21,8 @@ import '../../shared/widgets/price_text.dart';
 import '../../shared/widgets/reviewed_label.dart';
 import '../../shared/widgets/skeleton.dart';
 import '../../shared/widgets/status_badge.dart';
-import '../checkout/stripe_payment.dart';
+import '../checkout/pay_order.dart';
+import '../checkout/payment_method_picker.dart';
 import '../refunds/refund_status_badge.dart';
 import '../refunds/refunds_controller.dart';
 import 'order_date.dart';
@@ -473,7 +473,8 @@ class _ItemActions extends ConsumerWidget {
   }
 }
 
-/// Floating "Pay now" bar for PENDING orders (existing PaymentSheet flow).
+/// Floating "Pay now" bar for PENDING orders; asks for the method when
+/// there is a choice.
 class _PayBar extends ConsumerStatefulWidget {
   const _PayBar({required this.order});
   final Order order;
@@ -489,11 +490,12 @@ class _PayBarState extends ConsumerState<_PayBar> {
     setState(() => _busy = true);
     final messenger = ScaffoldMessenger.of(context);
     try {
-      final secret = await ref
-          .read(orderServiceProvider)
-          .createPaymentIntent(widget.order.id);
-      await ref.read(stripePaymentProvider)(secret);
-      if (mounted) await showPaymentSuccess(context);
+      final methods = await ref.read(paymentMethodsProvider.future);
+      if (!mounted) return;
+      final method = await choosePaymentMethod(context, methods);
+      if (method == null || !mounted) return;
+      final paid = await payOrder(context, ref, widget.order.id, method);
+      if (paid && mounted) await showPaymentSuccess(context);
       ref.invalidate(orderDetailProvider(widget.order.id));
       ref.invalidate(ordersProvider);
     } on StripeException catch (e) {
@@ -519,6 +521,7 @@ class _PayBarState extends ConsumerState<_PayBar> {
 
   @override
   Widget build(BuildContext context) {
+    ref.watch(paymentMethodsProvider); // loaded before the tap
     return BottomActionBar(
       key: const Key('order-pay-now'),
       label: 'orders.total'.tr(),

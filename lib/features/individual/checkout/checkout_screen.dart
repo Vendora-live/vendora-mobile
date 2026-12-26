@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/api/app_exception.dart';
 import '../../../core/models/address.dart';
 import '../../../core/models/order.dart';
+import '../../../core/models/payment.dart';
 import '../../../core/services/order_service.dart';
 import '../../../core/theme/vendora_tokens.dart';
 import '../../shared/providers/cart_provider.dart';
@@ -20,7 +21,8 @@ import '../../shared/widgets/skeleton.dart';
 import '../addresses/address_form_sheet.dart';
 import '../addresses/addresses_controller.dart';
 import '../cart/discounted_action_bar.dart';
-import 'stripe_payment.dart';
+import 'pay_order.dart';
+import 'payment_method_picker.dart';
 
 class CheckoutScreen extends ConsumerStatefulWidget {
   const CheckoutScreen({super.key});
@@ -31,6 +33,7 @@ class CheckoutScreen extends ConsumerStatefulWidget {
 
 class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   int? _selectedId;
+  PaymentMethod _method = PaymentMethod.stripe;
   bool _isProcessing = false;
   String? _error;
 
@@ -64,11 +67,15 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       ref.invalidate(ordersProvider); // the new order must show up in the list
       await ref.read(cartProvider.notifier).load();
 
-      // 2 - Payment intent, 3 - PaymentSheet
-      final clientSecret = await orderService.createPaymentIntent(order.id);
-      await ref.read(stripePaymentProvider)(clientSecret);
+      // 2 - Pay
+      if (!mounted) return;
+      final paid = await payOrder(context, ref, order.id, _method);
+      if (!paid) {
+        if (mounted) context.go('/individual/orders/${order.id}');
+        return;
+      }
 
-      // 4 - Success: short animated confirmation, then on to the orders
+      // 3 - Success: short animated confirmation, then on to the orders
       if (mounted) {
         await showPaymentSuccess(context);
         if (!mounted) return;
@@ -89,7 +96,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
           e is StripeException && e.error.code == FailureCode.Canceled;
       final message = e is StripeException
           ? (e.error.localizedMessage ?? 'checkout.paymentFailed'.tr())
-          : AppException.from(e).messageKey.tr();
+          : appExceptionText(e);
       context.go('/individual/orders/${order.id}');
       if (!cancelled) {
         ScaffoldMessenger.of(
@@ -167,6 +174,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     final addresses = ref.watch(addressesProvider);
     final list = addresses.valueOrNull ?? const <Address>[];
     final selected = _selected(list);
+    final methods = ref.watch(paymentMethodsProvider).valueOrNull ?? const [];
 
     return Scaffold(
       appBar: AppBar(
@@ -286,6 +294,16 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
             Text('checkout.deliveryAddress'.tr(), style: tt.titleMedium),
             const SizedBox(height: VendoraTokens.s12),
             _buildAddresses(addresses, list, selected),
+            if (methods.length > 1) ...[
+              const SizedBox(height: VendoraTokens.s24),
+              PaymentMethodPicker(
+                methods: methods,
+                selected: _method,
+                onPick: _isProcessing
+                    ? null
+                    : (m) => setState(() => _method = m),
+              ),
+            ],
           ],
         ),
       ),
