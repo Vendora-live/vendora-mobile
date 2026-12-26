@@ -181,6 +181,21 @@ void main() {
         'Plain',
       );
     });
+    test('a 5xx with a translated errorKey says what is down', () {
+      final e = _status(503, {
+        'exception': {
+          'message': 'x',
+          'errorKey': 'PAYMENT_PROVIDER_UNAVAILABLE',
+        },
+      });
+      String text({required bool known}) =>
+          appExceptionText(e, exists: (_) => known, translate: (k) => 'tr:$k');
+      expect(
+        text(known: true),
+        'tr:errors.backend.PAYMENT_PROVIDER_UNAVAILABLE',
+      );
+      expect(text(known: false), 'tr:errors.server');
+    });
     test('non-validation errors use their messageKey', () {
       expect(
         appExceptionText(

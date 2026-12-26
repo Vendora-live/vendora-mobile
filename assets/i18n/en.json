@@ -235,7 +235,10 @@
       "EMAIL_ALREADY_EXISTS": "An account with this email already exists.",
       "TWO_FACTOR_PENDING_TOKEN_INVALID": "Your sign-in timed out. Please sign in again.",
       "TWO_FACTOR_NOT_SETUP": "Set up two-step verification first.",
-      "HANDOFF_CODE_INVALID": "This sign-in link is invalid or has expired."
+      "HANDOFF_CODE_INVALID": "This sign-in link is invalid or has expired.",
+      "PAYMENT_PROVIDER_UNAVAILABLE": "The payment provider is not answering right now. Try again shortly or choose another payment method.",
+      "PAYMENT_METHOD_NOT_AVAILABLE": "This payment method is not available right now. Please choose another one.",
+      "REFUND_STRIPE_FAILED": "The payment provider refused this refund."
     }
   },
   "common": {
@@ -401,7 +404,8 @@
       "REJECTED": "Rejected",
       "REFUNDED": "Refunded",
       "FAILED": "Failed"
-    }
+    },
+    "approvedNote": "The seller approved it. Your money is on its way."
   },
   "tracking": {
     "title": "Track a package",
@@ -569,7 +573,11 @@
       "rejected": "Rejected",
       "toastApproved": "Refund approved",
       "toastRejected": "Refund rejected",
-      "failed": "Failed"
+      "failed": "Failed",
+      "refunded": "Refunded",
+      "retry": "Try again",
+      "onItsWay": "The money is on its way to the customer.",
+      "failedNote": "The payment provider refused this refund. The money has not been sent."
     },
     "questions": {
       "title": "Questions",
@@ -633,5 +641,16 @@
       "title": "Your store isn’t set up yet",
       "body": "Create your store on the web panel at vendora.live, then sign in again."
     }
+  },
+  "payment": {
+    "title": "Payment method",
+    "stripe": "Card (Stripe)",
+    "stripeHint": "Pay here in the app",
+    "iyzico": "iyzico",
+    "iyzicoHint": "Pay on iyzico's secure page",
+    "waitTitle": "Waiting for your payment",
+    "waitBody": "Finish the payment on the page that opened, then close it. The result shows up here by itself.",
+    "reopen": "Open the payment page again",
+    "leave": "Pay later"
   }
 }

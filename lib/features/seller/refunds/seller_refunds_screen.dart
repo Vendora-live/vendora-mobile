@@ -15,7 +15,8 @@ import 'refund_status_chip.dart';
 import 'seller_refunds_provider.dart';
 import 'sheet_parts.dart';
 
-/// Store refund requests: pending first, then the decided ones. Tap a card to
+/// Store refund requests: the ones that need the seller first (pending, or
+/// refused by the payment provider), then the decided ones. Tap a card to
 /// approve or reject (`/seller/refunds`).
 class SellerRefundsScreen extends ConsumerWidget {
   const SellerRefundsScreen({super.key});
@@ -34,8 +35,10 @@ class SellerRefundsScreen extends ConsumerWidget {
     } else {
       done = await showRejectRefundSheet(context, refund: refund);
     }
-    if (done != true || !context.mounted) return;
-    ref.invalidate(sellerRefundsProvider);
+    if (!context.mounted) return;
+    // Also when it failed: the provider's refusal is saved as FAILED.
+    if (done == true || approve) ref.invalidate(sellerRefundsProvider);
+    if (done != true) return;
     showSellerSnack(
       context,
       (approve
@@ -65,13 +68,16 @@ class SellerRefundsScreen extends ConsumerWidget {
           onRetry: () => ref.invalidate(sellerRefundsProvider),
         ),
         data: (items) {
+          bool open(RefundRequest r) =>
+              r.status == RefundStatus.PENDING ||
+              r.status == RefundStatus.FAILED;
           final pending = [
             for (final r in items)
-              if (r.status == RefundStatus.PENDING) r,
+              if (open(r)) r,
           ];
           final decided = [
             for (final r in items)
-              if (r.status != RefundStatus.PENDING) r,
+              if (!open(r)) r,
           ];
           return RefreshIndicator(
             color: t.primary,

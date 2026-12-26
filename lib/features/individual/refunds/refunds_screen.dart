@@ -202,6 +202,17 @@ class _RefundCard extends StatelessWidget {
               ),
             ),
           ],
+          if (refund.status == RefundStatus.APPROVED) ...[
+            const SizedBox(height: VendoraTokens.s8),
+            _Note(
+              icon: Icons.schedule_rounded,
+              color: t.ok,
+              child: Text(
+                'refunds.approvedNote'.tr(),
+                style: tt.bodySmall!.copyWith(color: t.fg),
+              ),
+            ),
+          ],
           if (refund.status == RefundStatus.REFUNDED) ...[
             const SizedBox(height: VendoraTokens.s8),
             _Note(

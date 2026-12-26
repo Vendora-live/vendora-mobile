@@ -17,7 +17,7 @@ const int _maxReason = 500;
 enum RefundDecision { approve, reject }
 
 /// Read-only details of [refund]. For a pending request it offers Approve and
-/// Reject and returns the chosen [RefundDecision] (the caller opens the
+/// Reject, for a failed one only sending it again (Approve), and returns the chosen [RefundDecision] (the caller opens the
 /// matching confirm sheet); otherwise null.
 Future<RefundDecision?> showRefundDetailSheet(
   BuildContext context, {
@@ -62,6 +62,7 @@ class _RefundDetailBody extends StatelessWidget {
     final tt = Theme.of(context).textTheme;
     final rejection = refund.rejectionReason;
     final pending = refund.status == RefundStatus.PENDING;
+    final failed = refund.status == RefundStatus.FAILED;
     return SellerSheetFrame(
       key: const Key('sheet.refundDetail'),
       children: [
@@ -105,25 +106,39 @@ class _RefundDetailBody extends StatelessWidget {
             label: 'seller.refunds.rejectLabel'.tr(),
             value: Text(rejection, style: _valueStyle(tt, t)),
           ),
-        if (pending) ...[
+        if (failed || refund.status == RefundStatus.APPROVED) ...[
+          const SizedBox(height: VendoraTokens.s8),
+          Text(
+            (failed ? 'seller.refunds.failedNote' : 'seller.refunds.onItsWay')
+                .tr(),
+            style: tt.bodyMedium!.copyWith(color: t.muted),
+          ),
+        ],
+        if (pending || failed) ...[
           const SizedBox(height: VendoraTokens.s16),
           Row(
             children: [
-              Expanded(
-                child: AppButton(
-                  key: const Key('refund-detail-reject'),
-                  label: 'seller.refunds.reject'.tr(),
-                  variant: AppButtonVariant.secondary,
-                  expanded: true,
-                  onPressed: () =>
-                      Navigator.of(context).pop(RefundDecision.reject),
+              if (pending) ...[
+                Expanded(
+                  child: AppButton(
+                    key: const Key('refund-detail-reject'),
+                    label: 'seller.refunds.reject'.tr(),
+                    variant: AppButtonVariant.secondary,
+                    expanded: true,
+                    onPressed: () =>
+                        Navigator.of(context).pop(RefundDecision.reject),
+                  ),
                 ),
-              ),
-              const SizedBox(width: VendoraTokens.s12),
+                const SizedBox(width: VendoraTokens.s12),
+              ],
               Expanded(
                 child: AppButton(
                   key: const Key('refund-detail-approve'),
-                  label: 'seller.refunds.approve'.tr(),
+                  label:
+                      (failed
+                              ? 'seller.refunds.retry'
+                              : 'seller.refunds.approve')
+                          .tr(),
                   expanded: true,
                   onPressed: () =>
                       Navigator.of(context).pop(RefundDecision.approve),

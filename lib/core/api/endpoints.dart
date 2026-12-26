@@ -48,6 +48,8 @@ class Endpoints {
   static const String createOrder = '/api/orders/create';
 
   // Payments
+  static const String paymentMethods = '/api/payments/methods';
+  static const String createPayment = '/api/payments/create';
   static const String paymentIntent = '/api/payments/payment-intent';
 
   // Customer profile (RestCustomerProfileControllerImpl)

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:vendora_mobile/core/api/app_exception.dart';
 import 'package:vendora_mobile/core/models/order.dart';
+import 'package:vendora_mobile/core/models/payment.dart';
 import 'package:vendora_mobile/core/services/order_service.dart';
 import 'package:vendora_mobile/core/theme/app_theme.dart';
 import 'package:vendora_mobile/features/individual/checkout/stripe_payment.dart';
@@ -142,6 +143,36 @@ void main() {
     await t.pumpAndSettle();
     expect(find.byKey(const Key('paymentSuccess')), findsNothing);
     verify(() => service.getOrder(5)).called(1);
+    expect(find.byKey(const Key('order-pay-now')), findsNothing);
+  });
+
+  testWidgets('Pay now asks for the method when there is a choice', (t) async {
+    var status = OrderStatus.PENDING;
+    when(() => service.getOrder(5)).thenAnswer((_) async => _order(status));
+    when(
+      () => service.getPaymentMethods(),
+    ).thenAnswer((_) async => [PaymentMethod.stripe, PaymentMethod.iyzico]);
+    when(() => service.createPayment(5, PaymentMethod.iyzico)).thenAnswer((
+      _,
+    ) async {
+      status = OrderStatus.PAID;
+      return null;
+    });
+    await pump(t);
+    await t.pumpAndSettle();
+    await t.tap(
+      find.descendant(
+        of: find.byKey(const Key('order-pay-now')),
+        matching: find.byType(AppButton),
+      ),
+    );
+    // Not pumpAndSettle: the pay button keeps spinning behind the sheet.
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 500));
+    await t.tap(find.byKey(const Key('payment-method-iyzico')));
+    await t.pumpAndSettle();
+
+    verify(() => service.createPayment(5, PaymentMethod.iyzico)).called(1);
     expect(find.byKey(const Key('order-pay-now')), findsNothing);
   });
 

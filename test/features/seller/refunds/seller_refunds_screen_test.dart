@@ -267,6 +267,64 @@ void main() {
     );
   });
 
+  testWidgets('a failed refund stays on top and can only be sent again', (
+    t,
+  ) async {
+    stubList(
+      () async => _page([
+        _r(1, status: RefundStatus.REJECTED),
+        _r(2, status: RefundStatus.FAILED),
+      ]),
+    );
+    when(
+      () => service.approveRefund(refundId: 2, storeId: 7),
+    ).thenAnswer((_) async => _r(2, status: RefundStatus.REFUNDED));
+    await pump(t);
+    expect(
+      t.getTopLeft(find.byKey(const Key('refund-card-2'))).dy,
+      lessThan(t.getTopLeft(find.text('seller.refunds.decided')).dy),
+    );
+    await openDetail(t, 2);
+    expect(find.text('seller.refunds.failedNote'), findsOneWidget);
+    expect(find.byKey(const Key('refund-detail-reject')), findsNothing);
+    expect(find.text('seller.refunds.retry'), findsOneWidget);
+    await t.tap(find.byKey(const Key('refund-detail-approve')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('refund-approve-confirm')));
+    await t.pumpAndSettle();
+    verify(() => service.approveRefund(refundId: 2, storeId: 7)).called(1);
+  });
+
+  testWidgets('an approved refund says the money is on its way', (t) async {
+    stubList(() async => _page([_r(1, status: RefundStatus.APPROVED)]));
+    await pump(t);
+    await openDetail(t, 1);
+    expect(find.text('seller.refunds.onItsWay'), findsOneWidget);
+    expect(find.byKey(const Key('refund-detail-approve')), findsNothing);
+  });
+
+  testWidgets('closing the sheet after a refused refund reloads the list', (
+    t,
+  ) async {
+    var status = RefundStatus.PENDING;
+    stubList(() async => _page([_r(1, status: status)]));
+    when(() => service.approveRefund(refundId: 1, storeId: 7)).thenAnswer((
+      _,
+    ) async {
+      status = RefundStatus.FAILED;
+      throw _serverError();
+    });
+    await pump(t);
+    await openDetail(t, 1);
+    await t.tap(find.byKey(const Key('refund-detail-approve')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('refund-approve-confirm')));
+    await t.pumpAndSettle();
+    await t.tap(find.text('seller.common.cancel'));
+    await t.pumpAndSettle();
+    expect(find.text('seller.refunds.failed'), findsOneWidget);
+  });
+
   testWidgets('double tap on approve sends one request', (t) async {
     stubList(() async => _page([_r(1)]));
     final done = Completer<RefundRequest>();

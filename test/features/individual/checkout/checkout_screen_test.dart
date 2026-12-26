@@ -11,6 +11,7 @@ import 'package:vendora_mobile/core/models/address.dart';
 import 'package:vendora_mobile/core/models/api_response.dart';
 import 'package:vendora_mobile/core/models/cart.dart';
 import 'package:vendora_mobile/core/models/order.dart';
+import 'package:vendora_mobile/core/models/payment.dart';
 import 'package:vendora_mobile/core/services/address_service.dart';
 import 'package:vendora_mobile/core/services/cart_service.dart';
 import 'package:vendora_mobile/core/services/order_service.dart';
@@ -237,6 +238,42 @@ void main() {
 
     // initial load + reload because the new order must show up
     verify(() => orders.getOrders(page: any(named: 'page'))).called(2);
+  });
+
+  testWidgets('one payment method: no choice is shown', (t) async {
+    await pump(t, [_a1]);
+    await t.pumpAndSettle();
+    expect(find.text('payment.title'), findsNothing);
+  });
+
+  testWidgets('pays with the chosen method; the free order succeeds', (
+    t,
+  ) async {
+    when(
+      () => orders.getPaymentMethods(),
+    ).thenAnswer((_) async => [PaymentMethod.stripe, PaymentMethod.iyzico]);
+    when(
+      () => orders.createPayment(77, PaymentMethod.iyzico),
+    ).thenAnswer((_) async => null);
+    when(() => orders.getOrder(77)).thenAnswer(
+      (_) async => Order(
+        id: 77,
+        status: OrderStatus.PAID,
+        grandTotal: 0,
+        createdAt: '2025-01-01',
+      ),
+    );
+    await pump(t, [_a1]);
+    await t.pumpAndSettle();
+    final option = find.byKey(const Key('payment-method-iyzico'));
+    await t.ensureVisible(option);
+    await t.tap(option);
+    await t.pumpAndSettle();
+    await t.tap(payCta());
+    await t.pumpAndSettle();
+
+    expect(paid, isEmpty);
+    expect(find.text('ORDERS-LIST'), findsOneWidget);
   });
 
   testWidgets('cancelled payment goes to the order detail', (t) async {

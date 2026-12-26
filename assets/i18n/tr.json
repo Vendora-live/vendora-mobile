@@ -235,7 +235,10 @@
       "EMAIL_ALREADY_EXISTS": "Bu e-postayla zaten bir hesap var.",
       "TWO_FACTOR_PENDING_TOKEN_INVALID": "Giriş süren doldu. Lütfen tekrar giriş yap.",
       "TWO_FACTOR_NOT_SETUP": "Önce iki adımlı doğrulamayı kur.",
-      "HANDOFF_CODE_INVALID": "Bu giriş bağlantısı geçersiz veya süresi dolmuş."
+      "HANDOFF_CODE_INVALID": "Bu giriş bağlantısı geçersiz veya süresi dolmuş.",
+      "PAYMENT_PROVIDER_UNAVAILABLE": "Ödeme sağlayıcısı şu anda yanıt vermiyor. Biraz sonra tekrar dene veya başka bir ödeme yöntemi seç.",
+      "PAYMENT_METHOD_NOT_AVAILABLE": "Bu ödeme yöntemi şu anda kullanılamıyor. Lütfen başka bir yöntem seç.",
+      "REFUND_STRIPE_FAILED": "Ödeme sağlayıcısı bu iadeyi kabul etmedi."
     }
   },
   "common": {
@@ -401,7 +404,8 @@
       "REJECTED": "Reddedildi",
       "REFUNDED": "İade edildi",
       "FAILED": "Başarısız"
-    }
+    },
+    "approvedNote": "Satıcı onayladı. Paran yolda."
   },
   "tracking": {
     "title": "Kargo takibi",
@@ -569,7 +573,11 @@
       "rejected": "Reddedildi",
       "toastApproved": "İade onaylandı",
       "toastRejected": "İade reddedildi",
-      "failed": "Başarısız"
+      "failed": "Başarısız",
+      "refunded": "İade edildi",
+      "retry": "Yeniden dene",
+      "onItsWay": "Para müşteriye doğru yolda.",
+      "failedNote": "Ödeme sağlayıcısı bu iadeyi kabul etmedi. Para gönderilmedi."
     },
     "questions": {
       "title": "Sorular",
@@ -633,5 +641,16 @@
       "title": "Mağazan henüz hazır değil",
       "body": "Mağazanı vendora.live web panelinde oluştur, sonra uygulamaya tekrar giriş yap."
     }
+  },
+  "payment": {
+    "title": "Ödeme yöntemi",
+    "stripe": "Kart (Stripe)",
+    "stripeHint": "Uygulamadan çıkmadan öde",
+    "iyzico": "iyzico",
+    "iyzicoHint": "iyzico'nun güvenli sayfasında öde",
+    "waitTitle": "Ödemen bekleniyor",
+    "waitBody": "Ödemeyi açılan sayfada tamamla, sonra sayfayı kapat. Sonuç burada kendiliğinden görünür.",
+    "reopen": "Ödeme sayfasını yeniden aç",
+    "leave": "Sonra öde"
   }
 }

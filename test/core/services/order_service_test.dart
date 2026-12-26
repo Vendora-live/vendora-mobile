@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http_mock_adapter/http_mock_adapter.dart';
 import 'package:vendora_mobile/core/api/app_exception.dart';
 import 'package:vendora_mobile/core/models/order.dart';
+import 'package:vendora_mobile/core/models/payment.dart';
 import 'package:vendora_mobile/core/services/order_service.dart';
 
 Map<String, dynamic> _order(int id) => {
@@ -88,6 +89,50 @@ void main() {
       expect(await service.createPaymentIntent(3), 'pi_1_secret_x');
     },
   );
+
+  test(
+    'getPaymentMethods -> GET payments/methods, unknown ones left out',
+    () async {
+      adapter.onGet(
+        '/api/payments/methods',
+        (s) => s.reply(200, {
+          'payload': ['STRIPE', 'IYZICO', 'NEW_ONE'],
+        }),
+      );
+      expect(await service.getPaymentMethods(), [
+        PaymentMethod.stripe,
+        PaymentMethod.iyzico,
+      ]);
+    },
+  );
+
+  test(
+    'createPayment -> POST payments/create with provider returns redirectUrl',
+    () async {
+      adapter.onPost(
+        '/api/payments/create',
+        (s) => s.reply(200, {
+          'payload': {'status': 'PENDING', 'redirectUrl': 'https://pay/1'},
+        }),
+        data: {'orderId': 3, 'provider': 'IYZICO'},
+      );
+      expect(
+        await service.createPayment(3, PaymentMethod.iyzico),
+        'https://pay/1',
+      );
+    },
+  );
+
+  test('createPayment of a free order has no page', () async {
+    adapter.onPost(
+      '/api/payments/create',
+      (s) => s.reply(200, {
+        'payload': {'status': 'SUCCESS', 'redirectUrl': null},
+      }),
+      data: {'orderId': 3, 'provider': 'IYZICO'},
+    );
+    expect(await service.createPayment(3, PaymentMethod.iyzico), isNull);
+  });
 
   test('null payload throws an AppException, not a raw string', () async {
     adapter.onGet('/api/orders/8', (s) => s.reply(200, {'payload': null}));
