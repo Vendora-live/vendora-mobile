@@ -7,6 +7,12 @@ enum PriceSize { small, regular, large }
 
 /// The only place money is formatted: `intl` currency, locale from the
 /// active localization (easy_localization drives `Localizations`).
+String formatPrice(BuildContext context, num amount) => NumberFormat.currency(
+  locale: Localizations.maybeLocaleOf(context)?.toString() ?? 'en',
+  symbol: '₺',
+  decimalDigits: 2,
+).format(amount);
+
 class PriceText extends StatelessWidget {
   const PriceText(
     this.amount, {
@@ -26,12 +32,7 @@ class PriceText extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tt = Theme.of(context).textTheme;
-    final locale = Localizations.maybeLocaleOf(context)?.toString() ?? 'en';
-    final text = NumberFormat.currency(
-      locale: locale,
-      symbol: '₺',
-      decimalDigits: 2,
-    ).format(amount);
+    final text = formatPrice(context, amount);
     final base = switch (size) {
       PriceSize.small => tt.bodySmall!,
       PriceSize.regular => tt.titleSmall!,

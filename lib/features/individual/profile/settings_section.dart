@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/theme_mode_provider.dart';
 import '../../../core/theme/vendora_tokens.dart';
+import '../../shared/notifications/push_switch.dart';
 
 /// Language (EN/TR) and theme (system/light/dark) switches.
 /// Both apply to the whole app immediately and are persisted
@@ -58,6 +59,7 @@ class SettingsSection extends ConsumerWidget {
             ],
             onChanged: (m) => ref.read(themeModeProvider.notifier).set(m),
           ),
+          const PushSwitch(),
         ],
       ),
     );

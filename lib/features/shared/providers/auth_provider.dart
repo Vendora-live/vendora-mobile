@@ -14,6 +14,9 @@ class AuthNotifier extends StateNotifier<UserMeta?> {
   final TokenStorage _tokens;
   late final Future<void> _initFuture;
 
+  /// Runs while the session still works (push: takes this phone back).
+  Future<void> Function()? beforeSignOut;
+
   AuthNotifier(this._service, this._tokens) : super(null) {
     _initFuture = _initialize();
   }
@@ -92,6 +95,7 @@ class AuthNotifier extends StateNotifier<UserMeta?> {
   }
 
   Future<void> logout() async {
+    await beforeSignOut?.call();
     await _service.logout();
     state = null;
   }

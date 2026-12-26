@@ -6,6 +6,7 @@ import '../../../core/models/category.dart';
 import '../../../core/models/product.dart';
 import '../../../core/models/store.dart';
 import '../../../core/theme/vendora_tokens.dart';
+import '../../shared/notifications/notification_bell.dart';
 import '../../shared/providers/auth_provider.dart';
 import '../../shared/providers/profile_provider.dart';
 import '../../shared/providers/cart_provider.dart';
@@ -279,7 +280,9 @@ class HomeGreeting extends StatelessWidget {
             ],
           ),
         ),
-        if (signedIn)
+        if (signedIn) ...[
+          const NotificationBell(location: '/individual/notifications'),
+          const SizedBox(width: VendoraTokens.s4),
           Container(
             key: const Key('home.avatar'),
             width: 42,
@@ -291,6 +294,7 @@ class HomeGreeting extends StatelessWidget {
               style: tt.titleSmall!.copyWith(color: t.softFg),
             ),
           ),
+        ],
       ],
     );
   }

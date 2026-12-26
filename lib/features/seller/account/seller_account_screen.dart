@@ -9,6 +9,7 @@ import '../../../core/services/auth_service.dart';
 import '../../../core/services/store_service.dart';
 import '../../../core/theme/theme_mode_provider.dart';
 import '../../../core/theme/vendora_tokens.dart';
+import '../../shared/notifications/push_switch.dart';
 import '../../../core/utils/url_launcher_provider.dart';
 import '../../individual/profile/settings_section.dart';
 import '../../shared/providers/auth_provider.dart';
@@ -317,6 +318,7 @@ class _SettingsCard extends ConsumerWidget {
             ],
             onChanged: (m) => ref.read(themeModeProvider.notifier).set(m),
           ),
+          const PushSwitch(),
         ],
       ),
     );

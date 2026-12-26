@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Never change the id: Android keeps the user's sound and importance choice per channel. -->
+    <string name="news_channel_id" translatable="false">news</string>
+    <string name="news_channel">Orders and refunds</string>
+</resources>
