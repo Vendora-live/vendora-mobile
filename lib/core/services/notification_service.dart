@@ -45,6 +45,16 @@ class NotificationService {
 
   Future<void> markAllRead() => _dio.put(Endpoints.notificationsReadAll);
 
+  /// Push messages of the signed-in user also go to this phone.
+  Future<void> registerPhone(String installationId, String language) =>
+      _dio.put(
+        Endpoints.devices,
+        data: {'installationId': installationId, 'language': language},
+      );
+
+  Future<void> unregisterPhone(String installationId) =>
+      _dio.delete(Endpoints.device(installationId));
+
   /// Server-sent events. Listening opens the connection, cancelling closes it;
   /// the stream ends or fails when the connection does.
   Stream<LiveEvent> live() {

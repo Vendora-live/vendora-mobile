@@ -42,6 +42,21 @@ void main() {
       service = NotificationService(dio);
     });
 
+    test(
+      'registerPhone -> PUT, unregisterPhone -> DELETE /api/devices',
+      () async {
+        adapter
+          ..onPut(
+            '/api/devices',
+            (s) => s.reply(200, {}),
+            data: {'installationId': 'abc', 'language': 'tr'},
+          )
+          ..onDelete('/api/devices/abc', (s) => s.reply(200, {}));
+        await service.registerPhone('abc', 'tr');
+        await service.unregisterPhone('abc');
+      },
+    );
+
     test('getPage -> GET /api/notifications', () async {
       adapter.onGet(
         '/api/notifications',

@@ -662,6 +662,11 @@
     "unread": "Okunmadı",
     "unknown": "Yeni bildirim",
     "review": "Değerlendir",
+    "push": {
+      "title": "Telefon bildirimleri",
+      "hint": "Uygulama kapalıyken de siparişlerinizden haberiniz olur",
+      "blocked": "Bildirimler telefonunuzda kapalı. Telefonun Ayarlar > Uygulamalar > Vendora sayfasından açabilirsiniz."
+    },
     "time": {
       "now": "şimdi",
       "minutes": "{} dk önce",

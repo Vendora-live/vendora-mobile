@@ -64,6 +64,15 @@ class AppNotification {
     readAt: readAt ?? DateTime.now(),
   );
 
+  /// The data of a push message: strings only, just enough to open its page.
+  factory AppNotification.fromPush(Map<String, dynamic> data) =>
+      AppNotification(
+        id: int.parse(data['id'] as String),
+        type: NotificationType.fromApi(data['type'] as String?),
+        orderId: int.tryParse(data['orderId'] as String? ?? ''),
+        createdAt: DateTime.now(),
+      );
+
   factory AppNotification.fromJson(Map<String, dynamic> json) {
     final data = json['data'] as Map<String, dynamic>? ?? const {};
     return AppNotification(

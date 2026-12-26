@@ -113,6 +113,8 @@ class Endpoints {
   static const String notificationsReadAll = '/api/notifications/read-all';
   static const String notificationsStream = '/api/notifications/stream';
   static String notificationRead(int id) => '/api/notifications/$id/read';
+  static const String devices = '/api/devices';
+  static String device(String id) => '/api/devices/$id';
 
   // Seller (Phase 4)
   static String storeSummary(int storeId) => '/api/stores/$storeId/summary';

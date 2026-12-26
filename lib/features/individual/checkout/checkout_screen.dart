@@ -14,6 +14,7 @@ import '../../shared/providers/cart_provider.dart';
 import '../orders/orders_controller.dart';
 import '../../shared/widgets/app_button.dart';
 import '../../shared/widgets/error_retry_view.dart';
+import '../../shared/notifications/push_provider.dart';
 import '../../shared/widgets/payment_success.dart';
 import '../../shared/widgets/pressable.dart';
 import '../../shared/widgets/price_text.dart';
@@ -78,6 +79,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       // 3 - Success: short animated confirmation, then on to the orders
       if (mounted) {
         await showPaymentSuccess(context);
+        if (!mounted) return;
+        await ref.read(pushProvider.notifier).askAfterOrder();
         if (!mounted) return;
         context.go('/individual/orders');
         ScaffoldMessenger.of(

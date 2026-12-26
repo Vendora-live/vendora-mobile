@@ -662,6 +662,11 @@
     "unread": "Unread",
     "unknown": "New notification",
     "review": "Write a review",
+    "push": {
+      "title": "Phone notifications",
+      "hint": "Get news about your orders while the app is closed",
+      "blocked": "Notifications are blocked on your phone. You can allow them in Settings > Apps > Vendora."
+    },
     "time": {
       "now": "just now",
       "minutes": "{} min ago",

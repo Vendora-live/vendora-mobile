@@ -6,6 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_stripe/flutter_stripe.dart';
 import 'app.dart';
 import 'core/config/app_config.dart';
+import 'core/push/firebase_push_gateway.dart';
+import 'core/push/push_gateway.dart';
 import 'core/theme/theme_mode_provider.dart';
 
 void main() async {
@@ -49,6 +51,15 @@ void main() async {
     debugPrint('Theme mode load failed: $e');
   }
 
+  PushGateway? push;
+  if (!kIsWeb && Platform.isAndroid) {
+    try {
+      push = await FirebasePushGateway.start();
+    } catch (e) {
+      debugPrint('Firebase start failed, no push messages: $e');
+    }
+  }
+
   // 3. Her şeye rağmen uygulamayı çalıştır
   runApp(
     EasyLocalization(
@@ -56,7 +67,10 @@ void main() async {
       path: 'assets/i18n',
       fallbackLocale: const Locale('en'),
       child: ProviderScope(
-        overrides: [initialThemeModeProvider.overrideWithValue(themeMode)],
+        overrides: [
+          initialThemeModeProvider.overrideWithValue(themeMode),
+          pushGatewayProvider.overrideWithValue(push),
+        ],
         child: const VendoraApp(),
       ),
     ),

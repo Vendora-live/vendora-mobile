@@ -16,6 +16,7 @@ import '../../shared/widgets/app_button.dart';
 import '../../shared/widgets/app_image.dart';
 import '../../shared/widgets/bottom_action_bar.dart';
 import '../../shared/widgets/error_retry_view.dart';
+import '../../shared/notifications/push_provider.dart';
 import '../../shared/widgets/payment_success.dart';
 import '../../shared/widgets/price_text.dart';
 import '../../shared/widgets/reviewed_label.dart';
@@ -550,7 +551,10 @@ class _PayBarState extends ConsumerState<_PayBar> {
       final method = await choosePaymentMethod(context, methods);
       if (method == null || !mounted) return;
       final paid = await payOrder(context, ref, widget.order.id, method);
-      if (paid && mounted) await showPaymentSuccess(context);
+      if (paid && mounted) {
+        await showPaymentSuccess(context);
+        if (mounted) await ref.read(pushProvider.notifier).askAfterOrder();
+      }
       ref.invalidate(orderDetailProvider(widget.order.id));
       ref.invalidate(ordersProvider);
     } on StripeException catch (e) {
