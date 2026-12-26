@@ -652,5 +652,49 @@
     "waitBody": "Finish the payment on the page that opened, then close it. The result shows up here by itself.",
     "reopen": "Open the payment page again",
     "leave": "Pay later"
+  },
+  "notifications": {
+    "title": "Notifications",
+    "readAll": "Mark all as read",
+    "open": "Open",
+    "empty": "No notifications yet",
+    "emptyHint": "News about your orders, refunds and favourites will show up here.",
+    "unread": "Unread",
+    "unknown": "New notification",
+    "review": "Write a review",
+    "time": {
+      "now": "just now",
+      "minutes": "{} min ago",
+      "hours": "{} h ago",
+      "days": "{} d ago"
+    },
+    "NEW_ORDER": {
+      "title": "You have a new order",
+      "body": "Order #{orderId} is waiting to be shipped"
+    },
+    "ORDER_SHIPPED": {
+      "title": "Your order has been shipped",
+      "body": "Order #{orderId} is on its way"
+    },
+    "ORDER_DELIVERED": {
+      "title": "Your order has been delivered",
+      "body": "Order #{orderId}. How do you like the products?"
+    },
+    "REFUND_APPROVED": {
+      "title": "Your refund has been approved",
+      "body": "The money for order #{orderId} is on its way back to your card"
+    },
+    "REFUND_REJECTED": {
+      "title": "Your refund request was rejected",
+      "body": "Order #{orderId}. See the reason on the refunds page"
+    },
+    "EXTRA_PAYMENT_REFUNDED": {
+      "title": "Your extra payment is being returned",
+      "body": "A second payment of {amount} was taken for order #{orderId}. It is on its way back to you"
+    },
+    "FAVORITE_PRICE_DROPPED": {
+      "title": "A favourite of yours is cheaper now",
+      "body": "{productName}: {oldPrice} → {newPrice}"
+    }
   }
 }

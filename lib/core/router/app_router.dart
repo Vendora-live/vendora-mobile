@@ -33,6 +33,7 @@ import '../../features/seller/refunds/seller_refunds_screen.dart';
 import '../../features/seller/reviews/seller_reviews_screen.dart';
 import '../../features/seller/shell/seller_shell.dart';
 import '../../features/seller/today/today_screen.dart';
+import '../../features/shared/notifications/notifications_screen.dart';
 import '../../features/shared/providers/auth_provider.dart';
 import '../models/order.dart';
 import 'fade_through_page.dart';
@@ -188,6 +189,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                 path: ':id',
                 builder: (context, state) => OrderDetailScreen(
                   orderId: int.parse(state.pathParameters['id']!),
+                  openReview: state.uri.queryParameters.containsKey('review'),
                 ),
               ),
             ],
@@ -218,6 +220,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/individual/refunds',
             builder: (context, state) => const RefundsScreen(),
+          ),
+          GoRoute(
+            path: '/individual/notifications',
+            builder: (context, state) => const NotificationsScreen(),
           ),
           GoRoute(
             path: '/individual/track',
@@ -283,6 +289,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/seller/refunds',
             builder: (context, state) => const SellerRefundsScreen(),
+          ),
+          GoRoute(
+            path: '/seller/notifications',
+            builder: (context, state) => const NotificationsScreen(),
           ),
           GoRoute(
             path: '/seller/questions',

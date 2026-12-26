@@ -16,6 +16,7 @@ import 'package:vendora_mobile/core/theme/app_theme.dart';
 import 'package:vendora_mobile/features/individual/orders/order_detail_controller.dart';
 import 'package:vendora_mobile/features/individual/orders/order_detail_screen.dart';
 import 'package:vendora_mobile/features/individual/refunds/refund_status_badge.dart';
+import 'package:vendora_mobile/features/shared/sheets/product_review_sheet.dart';
 
 import '../../../support/signed_in.dart';
 
@@ -117,14 +118,19 @@ void main() {
     when(() => shipments.getByOrder(any())).thenAnswer((_) async => null);
   });
 
-  Future<void> pump(WidgetTester t, Order order) async {
+  Future<void> pump(
+    WidgetTester t,
+    Order order, {
+    bool openReview = false,
+  }) async {
     when(() => orders.getOrder(1)).thenAnswer((_) async => order);
     final router = GoRouter(
       initialLocation: '/individual/orders/1',
       routes: [
         GoRoute(
           path: '/individual/orders/:id',
-          builder: (_, _) => const OrderDetailScreen(orderId: 1),
+          builder: (_, _) =>
+              OrderDetailScreen(orderId: 1, openReview: openReview),
         ),
         GoRoute(
           path: '/individual/track/:n',
@@ -403,5 +409,37 @@ void main() {
       expect(find.byKey(const Key('shipment-card-20')), findsNothing);
       verifyNever(() => shipments.getByOrder(20));
     });
+  });
+
+  testWidgets('"review" in the notifications opens the first open review', (
+    t,
+  ) async {
+    when(
+      () => reviews.getMyReviewedProductIds(),
+    ).thenAnswer((_) async => {111});
+    await pump(
+      t,
+      _master([
+        _sub(10, OrderStatus.SHIPPED, [10]),
+        _sub(11, OrderStatus.DELIVERED, [11, 12], deliveredAt: DateTime.now()),
+      ]),
+      openReview: true,
+    );
+    final sheet = t.widget<ProductReviewSheet>(find.byType(ProductReviewSheet));
+    expect(sheet.productId, 112);
+  });
+
+  testWidgets('no review form when everything is reviewed', (t) async {
+    when(
+      () => reviews.getMyReviewedProductIds(),
+    ).thenAnswer((_) async => {111});
+    await pump(
+      t,
+      _master([
+        _sub(11, OrderStatus.DELIVERED, [11], deliveredAt: DateTime.now()),
+      ]),
+      openReview: true,
+    );
+    expect(find.byType(ProductReviewSheet), findsNothing);
   });
 }

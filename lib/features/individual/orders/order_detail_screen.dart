@@ -32,7 +32,15 @@ import 'shipment_card.dart';
 
 class OrderDetailScreen extends ConsumerWidget {
   final int orderId;
-  const OrderDetailScreen({super.key, required this.orderId});
+
+  /// Opens the review form of the first delivered product without a review
+  /// ("Review" in the notifications).
+  final bool openReview;
+  const OrderDetailScreen({
+    super.key,
+    required this.orderId,
+    this.openReview = false,
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -63,7 +71,12 @@ class OrderDetailScreen extends ConsumerWidget {
             error: e,
             onRetry: () => ref.invalidate(orderDetailProvider(orderId)),
           ),
-          data: (o) => _Content(order: o),
+          data: (o) => openReview
+              ? _ReviewOnOpen(
+                  order: o,
+                  child: _Content(order: o),
+                )
+              : _Content(order: o),
         ),
         bottomNavigationBar: switch (order.valueOrNull) {
           final o? when o.status == OrderStatus.PENDING => _PayBar(order: o),
@@ -72,6 +85,57 @@ class OrderDetailScreen extends ConsumerWidget {
       ),
     );
   }
+}
+
+class _ReviewOnOpen extends ConsumerStatefulWidget {
+  final Order order;
+  final Widget child;
+  const _ReviewOnOpen({required this.order, required this.child});
+
+  @override
+  ConsumerState<_ReviewOnOpen> createState() => _ReviewOnOpenState();
+}
+
+class _ReviewOnOpenState extends ConsumerState<_ReviewOnOpen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _open());
+  }
+
+  Future<void> _open() async {
+    final items = [
+      for (final sub in widget.order.subOrders)
+        if (sub.status == OrderStatus.DELIVERED) ...sub.items,
+    ];
+    if (!mounted || items.isEmpty) return;
+    final Set<int> reviewed;
+    try {
+      reviewed = await ref.read(reviewedProductIdsProvider.future);
+    } catch (_) {
+      return; // the buttons on the page are still there
+    }
+    final item = items
+        .where((i) => !reviewed.contains(i.productId))
+        .firstOrNull;
+    if (mounted && item != null) await _reviewProduct(context, ref, item);
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
+Future<void> _reviewProduct(
+  BuildContext context,
+  WidgetRef ref,
+  OrderItem item,
+) async {
+  final done = await showProductReviewSheet(
+    context,
+    productId: item.productId,
+    productName: item.productName,
+  );
+  if (done == true) ref.invalidate(reviewedProductIdsProvider);
 }
 
 class _DetailSkeleton extends StatelessWidget {
@@ -433,16 +497,7 @@ class _ItemActions extends ConsumerWidget {
                   icon: Icons.star_outline_rounded,
                   variant: AppButtonVariant.secondary,
                   expanded: true,
-                  onPressed: () async {
-                    final done = await showProductReviewSheet(
-                      context,
-                      productId: item.productId,
-                      productName: item.productName,
-                    );
-                    if (done == true) {
-                      ref.invalidate(reviewedProductIdsProvider);
-                    }
-                  },
+                  onPressed: () => _reviewProduct(context, ref, item),
                 ),
         ),
         if (request != null || canRefund) ...[

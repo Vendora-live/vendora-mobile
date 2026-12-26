@@ -652,5 +652,49 @@
     "waitBody": "Ödemeyi açılan sayfada tamamla, sonra sayfayı kapat. Sonuç burada kendiliğinden görünür.",
     "reopen": "Ödeme sayfasını yeniden aç",
     "leave": "Sonra öde"
+  },
+  "notifications": {
+    "title": "Bildirimler",
+    "readAll": "Tümünü okundu say",
+    "open": "Aç",
+    "empty": "Henüz bildiriminiz yok",
+    "emptyHint": "Sipariş, iade ve favorilerinizle ilgili haberler burada görünür.",
+    "unread": "Okunmadı",
+    "unknown": "Yeni bildirim",
+    "review": "Değerlendir",
+    "time": {
+      "now": "şimdi",
+      "minutes": "{} dk önce",
+      "hours": "{} sa önce",
+      "days": "{} gün önce"
+    },
+    "NEW_ORDER": {
+      "title": "Yeni bir siparişiniz var",
+      "body": "#{orderId} numaralı sipariş kargolanmayı bekliyor"
+    },
+    "ORDER_SHIPPED": {
+      "title": "Siparişiniz kargoya verildi",
+      "body": "#{orderId} numaralı siparişiniz yolda"
+    },
+    "ORDER_DELIVERED": {
+      "title": "Siparişiniz teslim edildi",
+      "body": "#{orderId} numaralı sipariş. Ürünleri nasıl buldunuz?"
+    },
+    "REFUND_APPROVED": {
+      "title": "İadeniz onaylandı",
+      "body": "#{orderId} numaralı siparişin parası kartınıza geri dönüyor"
+    },
+    "REFUND_REJECTED": {
+      "title": "İade talebiniz reddedildi",
+      "body": "#{orderId} numaralı sipariş. Nedenini iadeler sayfasında görebilirsiniz"
+    },
+    "EXTRA_PAYMENT_REFUNDED": {
+      "title": "Fazla ödemeniz iade ediliyor",
+      "body": "#{orderId} numaralı sipariş için ikinci kez alınan {amount} size geri gönderildi"
+    },
+    "FAVORITE_PRICE_DROPPED": {
+      "title": "Favorinizdeki ürün ucuzladı",
+      "body": "{productName}: {oldPrice} → {newPrice}"
+    }
   }
 }

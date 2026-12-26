@@ -6,6 +6,7 @@ import '../../../core/models/store.dart';
 import '../../../core/models/store_summary.dart';
 import '../../../core/theme/motion.dart';
 import '../../../core/theme/vendora_tokens.dart';
+import '../../shared/notifications/notification_bell.dart';
 import '../../shared/widgets/error_retry_view.dart';
 import '../../shared/widgets/pressable.dart';
 import '../../shared/widgets/price_text.dart';
@@ -80,12 +81,19 @@ class _TodayBody extends StatelessWidget {
         VendoraTokens.s24,
       ),
       children: [
-        Text(
-          'seller.today.title'.tr(),
-          style: tt.headlineSmall!.copyWith(
-            fontWeight: FontWeight.w800,
-            color: t.fg,
-          ),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                'seller.today.title'.tr(),
+                style: tt.headlineSmall!.copyWith(
+                  fontWeight: FontWeight.w800,
+                  color: t.fg,
+                ),
+              ),
+            ),
+            const NotificationBell(location: '/seller/notifications'),
+          ],
         ),
         if (store != null && store!.name.isNotEmpty)
           Padding(

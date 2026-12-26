@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_mode_provider.dart';
+import 'features/shared/notifications/live_updates_host.dart';
 
 class VendoraApp extends ConsumerWidget {
   const VendoraApp({super.key});
@@ -19,6 +20,7 @@ class VendoraApp extends ConsumerWidget {
       darkTheme: AppTheme.dark,
       themeMode: ref.watch(themeModeProvider),
       routerConfig: router,
+      builder: (_, child) => LiveUpdatesHost(child: child!),
       localizationsDelegates: context.localizationDelegates,
       supportedLocales: context.supportedLocales,
       locale: context.locale,

@@ -106,6 +106,14 @@ class Endpoints {
   static const String refunds = '/api/refunds';
   static const String myRefunds = '/api/refunds/my-requests';
 
+  // Notifications (RestNotificationControllerImpl)
+  static const String notifications = '/api/notifications';
+  static const String notificationsUnreadCount =
+      '/api/notifications/unread-count';
+  static const String notificationsReadAll = '/api/notifications/read-all';
+  static const String notificationsStream = '/api/notifications/stream';
+  static String notificationRead(int id) => '/api/notifications/$id/read';
+
   // Seller (Phase 4)
   static String storeSummary(int storeId) => '/api/stores/$storeId/summary';
   static String storeOrders(int storeId) => '/api/orders/store/$storeId';
